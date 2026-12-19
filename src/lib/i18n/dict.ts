@@ -4,7 +4,7 @@ export const LOCALES: Locale[] = ["bg", "en"];
 
 const en = {
   appName: "Birthday Buddy",
-  nav: { birthdays: "Birthdays", add: "Add", settings: "Settings", logout: "Log out", login: "Log in", signup: "Sign up", install: "Install" },
+  nav: { birthdays: "Birthdays", add: "Add", settings: "Settings", logout: "Log out", login: "Log in", signup: "Sign up", install: "Install", privacy: "Privacy", terms: "Terms" },
   home: {
     title: "Never forget a birthday again.",
     lead: "Add your loved ones once. We remind you in time and help you make their day special.",
@@ -205,7 +205,7 @@ export type Dict = typeof en;
 
 const bg: Dict = {
   appName: "Birthday Buddy",
-  nav: { birthdays: "Рождени дни", add: "Добави", settings: "Настройки", logout: "Изход", login: "Вход", signup: "Регистрация", install: "Инсталирай" },
+  nav: { birthdays: "Рождени дни", add: "Добави", settings: "Настройки", logout: "Изход", login: "Вход", signup: "Регистрация", install: "Инсталирай", privacy: "Поверителност", terms: "Условия" },
   home: {
     title: "Никога повече не забравяй рожден ден.",
     lead: "Добави любимите си хора веднъж. Ние ще ти напомним навреме и ще ти помогнем да направиш деня им специален.",

@@ -61,7 +61,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               </div>
             </nav>
           </header>
-          <main className={`flex-1 ${user ? "pb-24 sm:pb-0" : ""}`}>{children}</main>
+          <main className="flex-1">{children}</main>
+          <footer className={`border-t border-line ${user ? "pb-24 sm:pb-0" : ""}`}>
+            <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 py-6 text-sm text-muted">
+              <span>© {new Date().getFullYear()} Birthday Buddy</span>
+              <Link href="/privacy" className="hover:text-ink">{t.nav.privacy}</Link>
+              <Link href="/terms" className="hover:text-ink">{t.nav.terms}</Link>
+            </div>
+          </footer>
           {user && <BottomNav />}
           <ServiceWorker />
         </I18nProvider>
