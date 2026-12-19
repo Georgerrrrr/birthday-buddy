@@ -1,0 +1,65 @@
+import { sql } from "drizzle-orm";
+import {
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
+
+export const users = sqliteTable("users", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  phone: text("phone"), // E.164, e.g. +359888123456
+  timezone: text("timezone").notNull().default("UTC"),
+  notifyEmail: integer("notify_email", { mode: "boolean" }).notNull().default(true),
+  notifySms: integer("notify_sms", { mode: "boolean" }).notNull().default(true),
+  // Phone call on the birthday itself
+  notifyCall: integer("notify_call", { mode: "boolean" }).notNull().default(false),
+  // Comma separated list of "days before" to remind, e.g. "7,1,0"
+  reminderDays: text("reminder_days").notNull().default("7,1,0"),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
+export const lovedOnes = sqliteTable("loved_ones", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  relationship: text("relationship").notNull().default(""),
+  birthMonth: integer("birth_month").notNull(), // 1-12
+  birthDay: integer("birth_day").notNull(), // 1-31
+  birthYear: integer("birth_year"), // optional
+  interests: text("interests").notNull().default(""),
+  notes: text("notes").notNull().default(""),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
+// One row per reminder we've sent, so the daily job never sends twice.
+export const reminderLog = sqliteTable(
+  "reminder_log",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    lovedOneId: integer("loved_one_id")
+      .notNull()
+      .references(() => lovedOnes.id, { onDelete: "cascade" }),
+    birthdayDate: text("birthday_date").notNull(), // YYYY-MM-DD of the occurrence
+    daysBefore: integer("days_before").notNull(),
+    channel: text("channel").notNull(), // email | sms | call
+    sentAt: integer("sent_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [
+    uniqueIndex("reminder_once").on(t.lovedOneId, t.birthdayDate, t.daysBefore, t.channel),
+  ],
+);
+
+export type User = typeof users.$inferSelect;
+export type LovedOne = typeof lovedOnes.$inferSelect;

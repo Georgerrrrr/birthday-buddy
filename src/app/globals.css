@@ -1,26 +1,52 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-display: var(--font-fraunces);
+  --color-cream: #fffaf3;
+  --color-ink: #2b1d1a;
+  --color-muted: #7a6560;
+  --color-rose: #e84a5f;
+  --color-rose-dark: #c7364b;
+  --color-peach: #ffd8c2;
+  --color-sun: #ffc857;
+  --color-mint: #b8e0d2;
+  --color-line: #f0e2d6;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-cream);
+  color: var(--color-ink);
 }
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+@utility btn-primary {
+    @apply btn bg-rose text-white shadow-sm hover:bg-rose-dark;
+  }
+
+@utility btn-ghost {
+    @apply btn border border-line bg-white text-ink hover:border-rose hover:text-rose;
+  }
+
+@utility btn-danger {
+    @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50;
+  }
+
+@utility card {
+    @apply rounded-3xl border border-line bg-white p-6 shadow-[0_1px_0_rgba(43,29,26,0.04)];
+  }
+
+@utility input {
+    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-muted/60 focus:border-rose focus:ring-4 focus:ring-rose/10;
+  }
+
+@utility label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+
+@utility error {
+    @apply mt-1 text-xs text-red-600;
+  }
