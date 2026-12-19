@@ -7,9 +7,10 @@ import * as webpush from "web-push";
 import { db } from "@/db";
 import { pushSubscriptions, type User } from "@/db/schema";
 import { dicts } from "./i18n/dict";
+import { escapeHtml, renderEmail, type EmailCard } from "./email-template";
 
 export type Channel = "email" | "push" | "telegram" | "sms" | "call";
-export type Message = { subject: string; text: string; spoken: string; url?: string };
+export type Message = { subject: string; text: string; spoken: string; url?: string; card?: EmailCard };
 
 export const appUrl = () => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
@@ -182,15 +183,28 @@ export function isTemporaryUrl(url: string) {
   }
 }
 
-function escapeHtml(s: string) {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
 
 /** A plain, personal-looking email: text + simple HTML, a reason footer and unsubscribe headers. */
-export function composeEmail(user: Pick<User, "locale">, msg: Message, link: string) {
+export function composeEmail(user: Pick<User, "locale" | "name">, msg: Message, link: string) {
   const r = dicts[user.locale].reminder;
   const settingsUrl = new URL("/settings", link).toString();
   const showLinks = !isTemporaryUrl(link);
+  const headers = (sender: string): Record<string, string> => {
+    const unsubscribe = [`<mailto:${sender}?subject=unsubscribe>`];
+    if (showLinks) unsubscribe.unshift(`<${settingsUrl}>`);
+    return { "List-Unsubscribe": unsubscribe.join(", ") };
+  };
+  if (msg.card) {
+    const { html, text } = renderEmail({
+      locale: user.locale,
+      userName: user.name,
+      subject: msg.subject,
+      card: msg.card,
+      link: showLinks ? link : null,
+      settingsUrl: showLinks ? settingsUrl : null,
+    });
+    return { text, html, headers };
+  }
   const textParts = [msg.text, showLinks ? `${r.open}: ${link}` : r.emailOpenApp, "--", r.emailFooter];
   if (showLinks) textParts.push(settingsUrl);
   const text = textParts.join("\n\n");
@@ -200,10 +214,5 @@ ${para(msg.text)}
 ${showLinks ? `<p style="margin:0 0 24px"><a href="${escapeHtml(link)}" style="color:#111">${escapeHtml(r.open)}</a></p>` : para(r.emailOpenApp)}
 <p style="margin:24px 0 0;font-size:13px;color:#666">${escapeHtml(r.emailFooter)}${showLinks ? ` <a href="${escapeHtml(settingsUrl)}" style="color:#666">${escapeHtml(settingsUrl)}</a>` : ""}</p>
 </body></html>`;
-  const headers = (sender: string): Record<string, string> => {
-    const unsubscribe = [`<mailto:${sender}?subject=unsubscribe>`];
-    if (showLinks) unsubscribe.unshift(`<${settingsUrl}>`);
-    return { "List-Unsubscribe": unsubscribe.join(", ") };
-  };
   return { text, html, headers };
 }

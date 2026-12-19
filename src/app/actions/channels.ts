@@ -5,7 +5,9 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/db";
-import { pushSubscriptions, users } from "@/db/schema";
+import { lovedOnes, pushSubscriptions, users, type LovedOne } from "@/db/schema";
+import { nextBirthday, todayIn } from "@/lib/birthdays";
+import { composeReminder } from "@/lib/reminders";
 import { requireUser } from "@/lib/dal";
 import { dicts } from "@/lib/i18n/dict";
 import { deliver, providers, userChannels, type Channel } from "@/lib/notify";
@@ -66,13 +68,35 @@ export async function sendTestReminder(): Promise<{ results: TestResult[] }> {
   const channels = await userChannels(user, { onTheDay: true });
   const configured = providers();
   const results: TestResult[] = [];
+  const t = dicts[user.locale];
+  // The test email shows a real-looking reminder: the soonest birthday, or an example person.
+  const today = todayIn(user.timezone);
+  const people = await db.select().from(lovedOnes).where(eq(lovedOnes.userId, user.id));
+  const sample = {
+    id: 0, userId: user.id, name: t.reminder.emailSampleName, relationship: t.reminder.emailSampleRelationship,
+    interests: t.reminder.emailSampleInterests, notes: "",
+    birthMonth: 0, birthDay: 0, birthYear: null,
+  } as unknown as LovedOne;
+  const soon = new Date(Date.UTC(today.year, today.month - 1, today.day + 7));
+  if (!people.length) {
+    sample.birthMonth = soon.getUTCMonth() + 1;
+    sample.birthDay = soon.getUTCDate();
+    sample.birthYear = soon.getUTCFullYear() - 30;
+  }
+  const person = people.length
+    ? people.map((p) => ({ p, b: nextBirthday(p, today) })).sort((a, b) => a.b.daysUntil - b.b.daysUntil)[0].p
+    : sample;
+  const preview = composeReminder(user, person, nextBirthday(person, today));
+  const card = { ...preview.card, isTest: true };
+  const url = people.length ? `${process.env.APP_URL ?? "http://localhost:3000"}/people/${person.id}` : undefined;
   for (const channel of channels) {
     try {
-      const t = dicts[user.locale];
       await deliver(user, channel, {
         subject: t.reminder.testSubject,
         text: t.reminder.testText(user.name),
         spoken: t.reminder.testSpoken(user.name),
+        card,
+        url,
       });
       results.push({ channel, status: configured[channel] ? "sent" : "logged" });
     } catch (err) {

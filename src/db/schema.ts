@@ -11,6 +11,7 @@ export const users = sqliteTable("users", {
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
+  googleId: text("google_id").unique(),
   phone: text("phone"), // E.164, e.g. +359888123456
   timezone: text("timezone").notNull().default("UTC"),
   locale: text("locale", { enum: ["en", "bg"] }).notNull().default("en"),

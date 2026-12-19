@@ -54,3 +54,12 @@ The site is in **Bulgarian and English**. It picks the visitor's browser languag
    or call the endpoint from any external scheduler.)
 4. Email: verify a sending domain in Resend and set `EMAIL_FROM`.
 5. SMS and calls: buy a Twilio number and set the `TWILIO_*` variables.
+
+## Sign in with Google
+
+1. Open https://console.cloud.google.com, create a project and open **APIs & Services**.
+2. **OAuth consent screen**: choose External, then add the app name, a support email and your domain.
+3. **Credentials > Create credentials > OAuth client ID > Web application**. Under *Authorized redirect URIs*, add `<APP_URL>/api/auth/google/callback`.
+4. Put the client ID and secret in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then restart.
+
+The "Continue with Google" button appears on sign-up and log-in once both are set. Accounts with the same email are linked automatically.

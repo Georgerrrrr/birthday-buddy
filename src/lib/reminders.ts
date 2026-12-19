@@ -1,5 +1,6 @@
 
 import { and, eq } from "drizzle-orm";
+import { builtinIdeas } from "./ideas-builtin";
 import { db } from "@/db";
 import { lovedOnes, reminderLog, users, type LovedOne, type User } from "@/db/schema";
 import {
@@ -22,8 +23,20 @@ export function composeReminder(user: Pick<User, "name" | "locale">, person: Lov
   const turning = b.turning ? r.turning(b.turning) : "";
   const subject = b.daysUntil === 0 ? r.subjectToday(person.name) : r.subject(person.name, when);
   const nudge = b.daysUntil === 0 ? r.nudgeToday : b.daysUntil <= 2 ? r.nudgeSoon : r.nudgeLater;
+  const ideas = builtinIdeas(
+    { name: person.name, relationship: person.relationship ?? "", interests: person.interests ?? "", notes: person.notes ?? "", turning: b.turning },
+    user.locale,
+  );
   return {
     subject,
+    card: {
+      name: person.name,
+      date: b.date,
+      daysUntil: b.daysUntil,
+      turning: b.turning,
+      gifts: ideas.gifts.slice(0, 3),
+      wish: ideas.wishes[0]?.text ?? null,
+    },
     text: r.text(user.name, person.name, when, turning, nudge),
     spoken: r.spoken(user.name, person.name, when, turning, b.daysUntil === 0),
   };

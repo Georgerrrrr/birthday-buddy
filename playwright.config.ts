@@ -31,6 +31,11 @@ const env = {
   SMTP_USER: "birthdaybuddy.test@gmail.com",
   SMTP_PASS: "abcd efgh ijkl mnop",
   TWILIO_ACCOUNT_SID: "",
+  GOOGLE_CLIENT_ID: "e2e-google-client",
+  GOOGLE_CLIENT_SECRET: "e2e-google-secret",
+  GOOGLE_AUTH_URL: "http://localhost:4012/auth",
+  GOOGLE_TOKEN_URL: "http://localhost:4012/token",
+  GOOGLE_JWKS_URL: "http://localhost:4012/certs",
 };
 
 export default defineConfig({
@@ -44,7 +49,7 @@ export default defineConfig({
     launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : undefined,
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], timezoneId: "Europe/Sofia" }, testMatch: /(app|bulgarian)\.spec/ },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], timezoneId: "Europe/Sofia" }, testMatch: /(app|bulgarian|google)\.spec/ },
     { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /mobile\.spec/ },
   ],
   webServer: [

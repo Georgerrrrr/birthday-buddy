@@ -160,7 +160,8 @@ test.describe("signed in", () => {
     const mail = calls.find((c) => c.url === "/smtp");
     expect(mail?.headers.to).toBe(user.email);
     expect(mail?.headers.from).toBe("birthdaybuddy.test@gmail.com");
-    expect(mail?.body).toContain("This is a test");
+    expect(mail?.body).toContain("Your email reminders work");
+    expect(mail?.body).toContain("Gift ideas");
     expect(mail?.body).toContain("turned on email reminders");
     expect(mail?.body).toContain("List-Unsubscribe");
     expect(mail?.body).toContain("text/html");
