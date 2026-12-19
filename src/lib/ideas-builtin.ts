@@ -190,7 +190,7 @@ export function builtinIdeas(p: PersonInput, locale: "en" | "bg" = "en"): Ideas 
     return b ? { ...item, title: b[0], [second]: b[1] } : item;
   };
   return {
-    gifts: gifts.map((g) => tr(g, "why")),
+    gifts: gifts.map((g) => ({ ...tr(g, "why"), priceRange: bg ? g.priceRange.replace("/month", "/месец") : g.priceRange })),
     plan: plans.slice(0, 3).map((x) => tr(x, "details")),
     wishes: wishes(p, bg),
   };
