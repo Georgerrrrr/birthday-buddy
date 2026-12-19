@@ -40,6 +40,17 @@ export async function userChannels(user: User, opts: { onTheDay: boolean }): Pro
 }
 
 /** Gmail (or any SMTP server) when SMTP_USER/SMTP_PASS are set; otherwise Resend. */
+/**
+ * Which email provider sends: EMAIL_PROVIDER ("resend" | "smtp") if set,
+ * otherwise Resend when it has a key (it can send from your own domain), else SMTP.
+ */
+function useSmtp() {
+  const choice = process.env.EMAIL_PROVIDER?.toLowerCase();
+  if (choice === "smtp") return smtpConfigured();
+  if (choice === "resend") return false;
+  return !process.env.RESEND_API_KEY && smtpConfigured();
+}
+
 function smtpConfigured() {
   return Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
 }
@@ -89,7 +100,7 @@ export async function deliver(user: User, channel: Channel, msg: Message) {
   switch (channel) {
     case "email": {
       const mail = composeEmail(user, msg, link);
-      if (smtpConfigured()) {
+      if (useSmtp()) {
         // Gmail only sends "from" the account itself, so default to it.
         const from = process.env.EMAIL_FROM?.includes(process.env.SMTP_USER!)
           ? process.env.EMAIL_FROM
