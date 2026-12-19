@@ -25,6 +25,11 @@ const env = {
   NO_PROXY: "localhost,127.0.0.1",
   no_proxy: "localhost,127.0.0.1",
   RESEND_API_KEY: "",
+  SMTP_HOST: "localhost",
+  SMTP_PORT: "2525",
+  SMTP_SECURE: "false",
+  SMTP_USER: "birthdaybuddy.test@gmail.com",
+  SMTP_PASS: "abcd efgh ijkl mnop",
   TWILIO_ACCOUNT_SID: "",
 };
 

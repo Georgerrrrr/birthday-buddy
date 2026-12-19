@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 export const MOCK = "http://localhost:4010";
 export const db = () => createClient({ url: "file:/tmp/birthday-buddy-e2e.db" });
 
-export async function mockCalls(): Promise<{ url: string; body: string }[]> {
+export async function mockCalls(): Promise<{ url: string; body: string; headers: Record<string, string> }[]> {
   return (await fetch(`${MOCK}/_calls`)).json();
 }
 export async function resetMock() {

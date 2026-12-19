@@ -1,5 +1,6 @@
 
 import { eq } from "drizzle-orm";
+import nodemailer, { type Transporter } from "nodemailer";
 import { Resend } from "resend";
 import twilio from "twilio";
 import * as webpush from "web-push";
@@ -15,7 +16,7 @@ export const appUrl = () => (process.env.APP_URL ?? "http://localhost:3000").rep
 /** Which providers have keys configured on this server. */
 export function providers() {
   return {
-    email: Boolean(process.env.RESEND_API_KEY),
+    email: Boolean(smtpConfigured() || process.env.RESEND_API_KEY),
     push: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY),
     telegram: Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_BOT_USERNAME),
     sms: Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER),
@@ -35,6 +36,25 @@ export async function userChannels(user: User, opts: { onTheDay: boolean }): Pro
   if (user.notifySms && user.phone) out.push("sms");
   if (user.notifyCall && user.phone && opts.onTheDay) out.push("call");
   return out;
+}
+
+/** Gmail (or any SMTP server) when SMTP_USER/SMTP_PASS are set; otherwise Resend. */
+function smtpConfigured() {
+  return Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+}
+
+let mailer: Transporter | null = null;
+function smtp() {
+  if (!mailer) {
+    const port = Number(process.env.SMTP_PORT ?? 465);
+    mailer = nodemailer.createTransport({
+      host: process.env.SMTP_HOST ?? "smtp.gmail.com",
+      port,
+      secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === "true" : port === 465,
+      auth: { user: process.env.SMTP_USER!, pass: process.env.SMTP_PASS!.replace(/\s+/g, "") },
+    });
+  }
+  return mailer;
 }
 
 let resend: Resend | null = null;
@@ -67,12 +87,23 @@ export async function deliver(user: User, channel: Channel, msg: Message) {
 
   switch (channel) {
     case "email": {
+      const text = `${msg.text}\n\n${dicts[user.locale].reminder.open}: ${link}`;
+      if (smtpConfigured()) {
+        // Gmail only sends "from" the account itself, so default to it.
+        await smtp().sendMail({
+          from: process.env.EMAIL_FROM?.includes(process.env.SMTP_USER!) ? process.env.EMAIL_FROM : `Birthday Buddy <${process.env.SMTP_USER}>`,
+          to: user.email,
+          subject: msg.subject,
+          text,
+        });
+        return;
+      }
       resend ??= new Resend(process.env.RESEND_API_KEY);
       const { error } = await resend.emails.send({
         from: process.env.EMAIL_FROM ?? "Birthday Buddy <onboarding@resend.dev>",
         to: user.email,
         subject: msg.subject,
-        text: `${msg.text}\n\n${dicts[user.locale].reminder.open}: ${link}`,
+        text,
       });
       if (error) throw new Error(`Email failed: ${error.message}`);
       return;

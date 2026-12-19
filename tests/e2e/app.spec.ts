@@ -137,7 +137,7 @@ test.describe("signed in", () => {
     expect(calls.some((c) => c.url.includes("/sendMessage") && c.body.includes("Connected"))).toBeTruthy();
   });
 
-  test("test reminder reaches Telegram and push; email is logged without a key", async ({ page }) => {
+  test("test reminder reaches email (Gmail SMTP), Telegram and push", async ({ page }) => {
     const client = db();
     const { rows } = await client.execute({ sql: "select id from users where email = ?", args: [user.email] });
     const sub = fakeSubscription("device1");
@@ -153,10 +153,14 @@ test.describe("signed in", () => {
     const results = page.getByTestId("test-results");
     await expect(results).toContainText("Telegram: sent ✓");
     await expect(results).toContainText("Browser: sent ✓");
-    await expect(results).toContainText("Email: provider not configured");
+    await expect(results).toContainText("Email: sent ✓");
 
     const calls = await mockCalls();
     expect(calls.some((c) => c.url === "/push/device1")).toBeTruthy();
+    const mail = calls.find((c) => c.url === "/smtp");
+    expect(mail?.headers.to).toBe(user.email);
+    expect(mail?.headers.from).toBe("birthdaybuddy.test@gmail.com");
+    expect(mail?.body).toContain("This is a test");
     expect(calls.some((c) => c.url.includes("/sendMessage") && c.body.includes("Test reminder"))).toBeTruthy();
   });
 
@@ -170,7 +174,9 @@ test.describe("signed in", () => {
     const second = await (await request.get("/api/cron/reminders", auth)).json();
     expect(second).toMatchObject({ sent: 0, skipped: 6 });
 
-    const tgTexts = (await mockCalls()).filter((c) => c.url.includes("/sendMessage")).map((c) => JSON.parse(c.body).text);
+    const all = await mockCalls();
+    expect(all.filter((c) => c.url === "/smtp").length).toBe(2);
+    const tgTexts = all.filter((c) => c.url.includes("/sendMessage")).map((c) => JSON.parse(c.body).text);
     expect(tgTexts.some((t: string) => t.includes("Mom's birthday is tomorrow") && t.includes("turning"))).toBeTruthy();
     expect(tgTexts.some((t: string) => t.includes("Alex's birthday is in 7 days"))).toBeTruthy();
   });

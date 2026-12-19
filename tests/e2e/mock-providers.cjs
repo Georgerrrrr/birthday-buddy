@@ -4,6 +4,7 @@ const http = require('http');
 const https = require('https');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
+const { SMTPServer } = require('smtp-server');
 const calls = [];
 const handler = (req, res) => {
   let body = '';
@@ -28,3 +29,18 @@ execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyo
   '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost,IP:127.0.0.1'], { stdio: 'ignore' });
 https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, handler)
   .listen(4011, () => console.log('mock push ready on 4011'));
+
+// Fake mail server (stands in for Gmail SMTP); messages show up in /_calls as /smtp.
+new SMTPServer({
+  authOptional: true,
+  disabledCommands: ['STARTTLS'],
+  onAuth(auth, _session, cb) { cb(null, { user: auth.username }); },
+  onData(stream, session, cb) {
+    let data = '';
+    stream.on('data', (c) => (data += c));
+    stream.on('end', () => {
+      calls.push({ url: '/smtp', headers: { from: session.envelope.mailFrom.address, to: session.envelope.rcptTo.map((r) => r.address).join(',') }, body: data });
+      cb();
+    });
+  },
+}).listen(2525, () => console.log('mock SMTP ready on 2525'));
