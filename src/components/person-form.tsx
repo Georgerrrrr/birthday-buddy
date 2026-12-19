@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { startTransition, useActionState, useState } from "react";
 import type { FormState } from "@/lib/validation";
+import { DatePicker } from "@/components/date-wheel";
 import { useT } from "@/lib/i18n/client";
 import { errorText } from "@/lib/i18n/dict";
 
@@ -16,14 +17,6 @@ type Person = {
   notes: string;
   remindDays?: string | null;
 };
-
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** "26.12", "26/12", "26 12" → day and month. */
-function parseDayMonth(v: string) {
-  const m = v.trim().match(/^(\d{1,2})\s*[./\-\s]\s*(\d{1,2})\.?$/);
-  return m ? { day: Number(m[1]), month: Number(m[2]) } : null;
-}
 
 export function PersonForm({
   action,
@@ -42,8 +35,7 @@ export function PersonForm({
   const t = useT();
   const [state, formAction, pending] = useActionState(action, undefined);
   const err = (k: string) => errorText(t, state?.errors?.[k]?.[0]);
-  const [dm, setDm] = useState(person ? `${pad(person.birthDay)}.${pad(person.birthMonth)}` : "");
-  const parsed = parseDayMonth(dm);
+  const [nm, setNm] = useState(person?.name ?? "");
   const [rel, setRel] = useState(person?.relationship ?? "");
   const [days, setDays] = useState<number[]>(
     (person?.remindDays ?? defaultRemindDays).split(",").map(Number).filter((n) => Number.isInteger(n)),
@@ -62,32 +54,13 @@ export function PersonForm({
     >
       <div>
         <label className="label" htmlFor="name">{t.person.name}</label>
-        <input id="name" name="name" className="input" placeholder={t.person.namePh} defaultValue={person?.name} required />
+        <input id="name" name="name" className="input" placeholder={t.person.namePh} value={nm} onChange={(e) => setNm(e.target.value)} required />
         {err("name") && <p className="error">{err("name")}</p>}
       </div>
 
-      <div className="grid grid-cols-[1fr_1fr] gap-3">
-        <div>
-          <label className="label" htmlFor="dm">{t.ui.birthdayDm}</label>
-          <input
-            id="dm"
-            className="input"
-            inputMode="decimal"
-            placeholder={t.ui.dayMonthPh}
-            value={dm}
-            onChange={(e) => setDm(e.target.value)}
-            required
-            pattern="\s*\d{1,2}\s*[./\-\s]\s*\d{1,2}\.?\s*"
-            autoComplete="off"
-          />
-          <input type="hidden" name="birthDay" value={parsed?.day ?? ""} />
-          <input type="hidden" name="birthMonth" value={parsed?.month ?? ""} />
-        </div>
-        <div>
-          <label className="label" htmlFor="birthYear">{t.ui.yearIfYouWant}</label>
-          <input id="birthYear" name="birthYear" type="number" inputMode="numeric" min={1900} max={2100} className="input" placeholder="1990" defaultValue={person?.birthYear ?? ""} />
-        </div>
-        {dateError && <p className="error col-span-2 -mt-1">{dateError}</p>}
+      <div>
+        <DatePicker name={nm} initial={person ? { day: person.birthDay, month: person.birthMonth, year: person.birthYear } : undefined} />
+        {dateError && <p className="error">{dateError}</p>}
       </div>
 
       <fieldset>

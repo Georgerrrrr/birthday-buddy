@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { daysFromNow, db, mockCalls, resetMock } from "./helpers";
+import { daysFromNow, db, mockCalls, pickDate, resetMock } from "./helpers";
 
 test("whole site in Bulgarian: switch, sign up, add, ideas", async ({ page }) => {
   await page.goto("/");
@@ -18,13 +18,13 @@ test("whole site in Bulgarian: switch, sign up, add, ideas", async ({ page }) =>
   await page.getByRole("link", { name: "Добави рожден ден" }).click();
   const soon = daysFromNow(3);
   await page.getByLabel("Име", { exact: true }).fill("Мама");
-  await page.getByLabel("Рожден ден").fill(`${String(soon.day).padStart(2, "0")}.${String(soon.month).padStart(2, "0")}`);
-  await page.getByLabel("Година (ако искаш)").fill("1970");
+  await pickDate(page, { ...soon, year: 1970 });
+  await expect(page.locator("#birthday")).toContainText("1970");
   await page.getByRole("button", { name: "Семейство" }).click();
   await page.getByText("Повече за човека").click();
   await page.getByLabel(/Интереси/).fill("градина, готвене");
   await page.getByRole("button", { name: "Запази" }).click();
-  await expect(page.getByText("Готово! Ще ти напомним навреме.")).toBeVisible();
+  await expect(page.getByText("Мама е добавен! Остават 3 дни до рождения ден.")).toBeVisible();
   await expect(page.getByRole("heading", { name: /Добро утро|Добър ден|Добър вечер|Лека нощ/ })).toBeVisible();
   await expect(page.locator("main ul").getByText("3 дни", { exact: true })).toBeVisible();
 

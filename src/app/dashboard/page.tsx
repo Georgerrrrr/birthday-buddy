@@ -1,5 +1,6 @@
 import { Cake, Gift, MessageCircleHeart } from "lucide-react";
 import Link from "next/link";
+import { Confetti } from "@/components/confetti";
 import { Avatar, PersonRow } from "@/components/people-ui";
 import { hourIn, nextBirthday, todayIn } from "@/lib/birthdays";
 import { listLovedOnes, requireUser } from "@/lib/dal";
@@ -21,13 +22,20 @@ export default async function Home({ searchParams }: PageProps<"/dashboard">) {
     .map((p) => ({ ...p, next: nextBirthday(p, today) }))
     .sort((a, b) => a.next.daysUntil - b.next.daysUntil);
   const first = people[0];
+  const newcomer = typeof added === "string" ? people.filter((p) => p.name === added).sort((a, b) => b.id - a.id)[0] : undefined;
   const inMonth = people.filter((p) => p.next.daysUntil <= 31).length;
 
   return (
     <div className="mx-auto max-w-2xl px-4 pt-6 pb-10">
       <title>{`${t.ui.home} · Birthday Buddy`}</title>
-      {typeof added === "string" && (
-        <p className="mb-4 rounded-2xl bg-soft px-4 py-3 text-sm font-bold text-on-soft" role="status">{t.ui.saved}</p>
+      {newcomer && (
+        <>
+          <Confetti />
+          <Link href={`/people/${newcomer.id}`} className="animate-sheet mb-5 block rounded-card bg-soft px-5 py-4 text-on-soft" role="status">
+            <span className="block text-lg font-extrabold">{t.ui.celebrate(newcomer.name, newcomer.next.daysUntil)}</span>
+            <span className="mt-0.5 block text-sm font-semibold opacity-80">{t.ui.celebrateLead}</span>
+          </Link>
+        </>
       )}
       <h1 className="text-3xl font-extrabold tracking-tight">{t.ui.greeting(hourIn(user.timezone))}</h1>
       <p className="mt-1 text-muted">{t.ui.monthCount(inMonth)}</p>

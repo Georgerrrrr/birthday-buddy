@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft } from "lucide-react";
+import { Bell, ChevronDown, ChevronLeft, Gift, MessageCircleHeart } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteLovedOne, updatePersonBasics, withLinks } from "@/app/actions/people";
@@ -66,10 +66,10 @@ export default async function PersonPage({ params }: PageProps<"/people/[id]">) 
             </span>
           </div>
         )}
-        <div className="mt-5 flex flex-wrap gap-2">
-          <a href="#gifts" className="btn min-h-11 bg-white/20 px-4 text-on-hero hover:bg-white/30">{t.hub.gifts}</a>
-          <a href="#wishes" className="btn min-h-11 bg-white/20 px-4 text-on-hero hover:bg-white/30">{t.hub.wishes}</a>
-          <a href="#remind" className="btn min-h-11 bg-white/20 px-4 text-on-hero hover:bg-white/30">{t.hub.remind(person.name)}</a>
+        <div className="mt-5 grid grid-cols-3 gap-2">
+          <a href="#gifts" className="btn min-h-14 flex-col gap-1 bg-white/20 px-1 text-xs text-on-hero hover:bg-white/30 sm:text-sm"><Gift size={18} aria-hidden />{t.ui.gift}</a>
+          <a href="#wishes" className="btn min-h-14 flex-col gap-1 bg-white/20 px-1 text-xs text-on-hero hover:bg-white/30 sm:text-sm"><MessageCircleHeart size={18} aria-hidden />{t.ui.wish}</a>
+          <a href="#remind" className="btn min-h-14 flex-col gap-1 bg-white/20 px-1 text-xs text-on-hero hover:bg-white/30 sm:text-sm"><Bell size={18} aria-hidden />{t.hub.remindShort}</a>
         </div>
       </section>
 

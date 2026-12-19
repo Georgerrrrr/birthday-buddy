@@ -66,13 +66,22 @@ test.describe("signed in", () => {
     await expect(page.locator("main").getByText("Grandpa")).toBeVisible();
   });
 
-  test("rejects a date that doesn't exist", async ({ page }) => {
+  test("date wheels: only real days, a date is required, live preview", async ({ page }) => {
     await page.goto("/people/new");
     const form = page.locator("main");
     await form.locator("#name").fill("Nobody");
-    await form.locator("#dm").fill("30.02");
     await form.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("That day doesn't exist in that month.")).toBeVisible();
+    const sheet = page.getByRole("dialog", { name: "When is the birthday?" });
+    await expect(sheet).toBeVisible();
+    const [days, months] = [sheet.getByRole("listbox", { name: "Day" }), sheet.getByRole("listbox", { name: "Month" })];
+    await months.getByRole("option", { name: "February" }).click();
+    await expect(days.getByRole("option")).toHaveCount(29);
+    await sheet.getByRole("listbox", { name: "Year" }).getByRole("option", { name: "2023" }).click();
+    await expect(days.getByRole("option")).toHaveCount(28);
+    await expect(sheet.getByText(/^In \d+ days · turns \d+$/)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(page).toHaveURL(/\/people\/new$/);
   });
 
   test("person hub: countdown, prep, gifts with shops, wishes to share", async ({ page }) => {
