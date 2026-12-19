@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { login, signup } from "@/app/actions/auth";
 
 export function SignupForm() {
@@ -11,7 +11,7 @@ export function SignupForm() {
   );
   const err = (k: string) => state?.errors?.[k]?.[0];
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }} className="space-y-4">
       <input type="hidden" name="timezone" value={tz} />
       <div>
         <label className="label" htmlFor="name">Your name</label>
@@ -46,7 +46,7 @@ export function LoginForm() {
   const [state, action, pending] = useActionState(login, undefined);
   const err = (k: string) => state?.errors?.[k]?.[0];
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }} className="space-y-4">
       <div>
         <label className="label" htmlFor="email">Email</label>
         <input id="email" name="email" type="email" className="input" autoComplete="email" required />

@@ -51,6 +51,8 @@ export async function updateSettings(_: FormState, formData: FormData): Promise<
     notifyEmail: formData.get("notifyEmail") === "on",
     notifySms: formData.get("notifySms") === "on",
     notifyCall: formData.get("notifyCall") === "on",
+    notifyPush: formData.get("notifyPush") === "on",
+    notifyTelegram: formData.get("notifyTelegram") === "on",
     reminderDays: formData.getAll("reminderDays"),
   });
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors };
@@ -71,6 +73,8 @@ export async function updateSettings(_: FormState, formData: FormData): Promise<
       notifyEmail: d.notifyEmail,
       notifySms: d.notifySms,
       notifyCall: d.notifyCall,
+      notifyPush: d.notifyPush,
+      notifyTelegram: d.notifyTelegram,
       reminderDays: [...new Set(d.reminderDays)].sort((a, b) => b - a).join(","),
     })
     .where(eq(users.id, user.id));

@@ -1,0 +1,206 @@
+import { expect, test } from "@playwright/test";
+import { addPerson, daysFromNow, db, fakeSubscription, mockCalls, resetMock } from "./helpers";
+
+test.describe.configure({ mode: "serial" });
+
+const user = { name: "Radeff", email: `e2e-${Date.now()}@example.com`, password: "supersecret1" };
+
+test("landing page, app manifest, icons and service worker are served", async ({ page, request }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Remember every birthday/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Start for free" }).first()).toBeVisible();
+  const manifest = await (await request.get("/manifest.webmanifest")).json();
+  expect(manifest.display).toBe("standalone");
+  expect(manifest.icons.length).toBeGreaterThanOrEqual(3);
+  for (const icon of manifest.icons) expect((await request.get(icon.src)).ok()).toBeTruthy();
+  expect((await request.get("/sw.js")).ok()).toBeTruthy();
+  expect((await request.get("/offline")).ok()).toBeTruthy();
+});
+
+test("signed-out visitors are sent to log in", async ({ page }) => {
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test.describe("signed in", () => {
+  test.beforeAll(async ({ browser }) => {
+    const page = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+    await page.goto("/signup");
+    await page.locator("#name").fill(user.name);
+    await page.locator("#email").fill(user.email);
+    await page.locator("#phone").fill("+359 888 123 456");
+    await page.locator("#password").fill(user.password);
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+    await page.context().storageState({ path: "/tmp/bb-e2e-auth.json" });
+    await page.close();
+  });
+  test.use({ storageState: "/tmp/bb-e2e-auth.json" });
+
+  test("rejects a duplicate sign-up", async ({ browser }) => {
+    const page = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+    await page.goto("/signup");
+    await page.locator("#name").fill("Someone");
+    await page.locator("#email").fill(user.email);
+    await page.locator("#password").fill("anotherpass1");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByText("An account with this email already exists.")).toBeVisible();
+  });
+
+  test("add loved ones; dashboard sorts by next birthday", async ({ page }) => {
+    await page.goto("/dashboard");
+    const tomorrow = daysFromNow(1);
+    const week = daysFromNow(7);
+    const later = daysFromNow(100);
+    await addPerson(page, { name: "Grandpa", relationship: "Grandfather", ...later, interests: "chess, history" });
+    await addPerson(page, { name: "Mom", relationship: "Mother", ...tomorrow, year: 1966, interests: "gardening, cooking", notes: "Loves her roses." });
+    await addPerson(page, { name: "Alex", relationship: "Best friend", ...week, interests: "board games, coffee" });
+
+    const names = await page.locator("section ul li p.font-semibold").allTextContents();
+    expect(names).toEqual(["Mom", "Alex", "Grandpa"]);
+    await expect(page.getByText("Tomorrow")).toBeVisible();
+    await expect(page.getByText("In 7 days")).toBeVisible();
+    await expect(page.getByText("2 birthdays in the next 30 days.")).toBeVisible();
+  });
+
+  test("rejects a date that doesn't exist", async ({ page }) => {
+    await page.goto("/dashboard");
+    const form = page.locator("#add");
+    await form.locator("#name").fill("Nobody");
+    await form.locator("select[name=birthMonth]").selectOption("2");
+    await form.locator("input[name=birthDay]").fill("30");
+    await form.getByRole("button", { name: "Add birthday" }).click();
+    await expect(page.getByText("That day doesn't exist in that month.")).toBeVisible();
+  });
+
+  test("gift ideas, plans and wishes work without AI", async ({ page }) => {
+    await page.goto("/dashboard");
+    await page.getByRole("link", { name: /Mom/ }).click();
+    await expect(page.getByRole("heading", { name: "Mom" })).toBeVisible();
+    await page.getByRole("button", { name: "Get ideas" }).click();
+    await expect(page.getByRole("heading", { name: "🎁 Gift ideas" })).toBeVisible();
+    await expect(page.locator("text=/garden|seed|botanical|cook|apron|cookbook/i").first()).toBeVisible();
+    await expect(page.getByText(/Happy birthday, Mom!/).first()).toBeVisible();
+    await page.getByRole("button", { name: "New ideas" }).click();
+    await expect(page.getByRole("heading", { name: "💌 Birthday wishes" })).toBeVisible();
+  });
+
+  test("edit and remove a person", async ({ page }) => {
+    await page.goto("/dashboard");
+    await page.getByRole("link", { name: /Grandpa/ }).click();
+    await page.waitForLoadState("networkidle");
+    await page.locator("#notes").fill("Plays chess every Sunday.");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+    await page.reload();
+    await expect(page.locator("#notes")).toHaveValue("Plays chess every Sunday.");
+    await page.getByRole("button", { name: "Remove Grandpa" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByRole("link", { name: /Grandpa/ })).toHaveCount(0);
+  });
+
+  test("settings: SMS needs a phone number, then saves", async ({ page }) => {
+    await page.goto("/settings");
+    await page.locator("#phone").fill("");
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByText("Add a phone number to get texts or calls.")).toBeVisible();
+    await page.locator("#phone").fill("+359 888 123 456");
+    await page.locator("input[name=notifySms]").uncheck();
+    await page.locator("input[name=notifyCall]").uncheck();
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByText("Settings saved.")).toBeVisible();
+  });
+
+  test("connect Telegram through the bot link", async ({ page, request }) => {
+    // Don't actually open Telegram: answer the t.me link locally.
+    await page.context().route("https://t.me/**", (r) => r.fulfill({ body: "telegram" }));
+    await page.goto("/settings");
+    const popup = page.waitForEvent("popup");
+    await page.getByRole("button", { name: "Connect Telegram" }).click();
+    const tg = await popup;
+    const code = new URL(tg.url()).searchParams.get("start");
+    expect(tg.url()).toContain("t.me/bb_e2e_bot?start=");
+    await tg.close();
+
+    // Bad secret is refused.
+    expect((await request.post("/api/telegram/webhook", { data: {} })).status()).toBe(401);
+    // Telegram delivers "/start <code>" from the user's chat.
+    const res = await request.post("/api/telegram/webhook", {
+      headers: { "x-telegram-bot-api-secret-token": "e2e-webhook" },
+      data: { message: { chat: { id: 777 }, text: `/start ${code}` } },
+    });
+    expect(res.ok()).toBeTruthy();
+    await expect(page.getByText("Connected. Reminders arrive as Telegram messages.")).toBeVisible({ timeout: 10_000 });
+    const calls = await mockCalls();
+    expect(calls.some((c) => c.url.includes("/sendMessage") && c.body.includes("Connected"))).toBeTruthy();
+  });
+
+  test("test reminder reaches Telegram and push; email is logged without a key", async ({ page }) => {
+    const client = db();
+    const { rows } = await client.execute({ sql: "select id from users where email = ?", args: [user.email] });
+    const sub = fakeSubscription("device1");
+    await client.execute({
+      sql: "insert into push_subscriptions (user_id, endpoint, p256dh, auth) values (?, ?, ?, ?)",
+      args: [rows[0].id, sub.endpoint, sub.p256dh, sub.auth],
+    });
+    await resetMock();
+
+    await page.goto("/settings");
+    await expect(page.getByText("On for 1 device.")).toBeVisible();
+    await page.getByRole("button", { name: "Send me a test reminder" }).click();
+    const results = page.getByTestId("test-results");
+    await expect(results).toContainText("Telegram: sent ✓");
+    await expect(results).toContainText("Browser: sent ✓");
+    await expect(results).toContainText("Email: provider not configured");
+
+    const calls = await mockCalls();
+    expect(calls.some((c) => c.url === "/push/device1")).toBeTruthy();
+    expect(calls.some((c) => c.url.includes("/sendMessage") && c.body.includes("Test reminder"))).toBeTruthy();
+  });
+
+  test("reminder job: needs the secret, sends once, then never repeats", async ({ request }) => {
+    await resetMock();
+    expect((await request.get("/api/cron/reminders")).status()).toBe(401);
+    const auth = { headers: { authorization: "Bearer e2e-cron" } };
+    const first = await (await request.get("/api/cron/reminders", auth)).json();
+    // Mom (tomorrow) and Alex (in 7 days) × email, push, telegram
+    expect(first).toMatchObject({ sent: 6, failed: 0 });
+    const second = await (await request.get("/api/cron/reminders", auth)).json();
+    expect(second).toMatchObject({ sent: 0, skipped: 6 });
+
+    const tgTexts = (await mockCalls()).filter((c) => c.url.includes("/sendMessage")).map((c) => JSON.parse(c.body).text);
+    expect(tgTexts.some((t: string) => t.includes("Mom's birthday is tomorrow") && t.includes("turning"))).toBeTruthy();
+    expect(tgTexts.some((t: string) => t.includes("Alex's birthday is in 7 days"))).toBeTruthy();
+  });
+
+  test("a device that unsubscribed is forgotten", async ({ page }) => {
+    const client = db();
+    const { rows } = await client.execute({ sql: "select id from users where email = ?", args: [user.email] });
+    const gone = fakeSubscription("gone");
+    await client.execute({
+      sql: "insert into push_subscriptions (user_id, endpoint, p256dh, auth) values (?, ?, ?, ?)",
+      args: [rows[0].id, gone.endpoint, gone.p256dh, gone.auth],
+    });
+    await page.goto("/settings");
+    await page.getByRole("button", { name: "Send me a test reminder" }).click();
+    await expect(page.getByTestId("test-results")).toContainText("Browser: sent ✓");
+    const left = await client.execute({ sql: "select endpoint from push_subscriptions where endpoint like '%gone%'", args: [] });
+    expect(left.rows.length).toBe(0);
+  });
+
+  test("log out, wrong password, log back in", async ({ browser }) => {
+    const page = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+    await page.goto("/login");
+    await page.locator("#email").fill(user.email);
+    await page.locator("#password").fill("wrong-password");
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.getByText("Wrong email or password.")).toBeVisible();
+    await page.locator("#password").fill(user.password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+    await page.getByRole("button", { name: "Log out" }).click();
+    await expect(page).toHaveURL("http://localhost:3100/");
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login/);
+  });
+});

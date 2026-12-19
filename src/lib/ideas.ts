@@ -4,6 +4,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import * as z from "zod";
 import type { LovedOne } from "@/db/schema";
 import { nextBirthday, todayIn, monthName } from "./birthdays";
+import { builtinIdeas } from "./ideas-builtin";
 
 const IdeasSchema = z.object({
   gifts: z
@@ -23,7 +24,7 @@ const IdeasSchema = z.object({
     .describe("3 birthday wishes in different tones (e.g. heartfelt, funny, short text message)"),
 });
 
-export type Ideas = z.infer<typeof IdeasSchema>;
+export type Ideas = z.infer<typeof IdeasSchema> & { source: "ai" | "builtin" };
 
 let client: Anthropic | null = null;
 
@@ -32,12 +33,29 @@ export async function generateIdeas(
   fromName: string,
   extra: string,
 ): Promise<Ideas> {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    throw new Error("Gift ideas aren't set up yet: add ANTHROPIC_API_KEY to the server environment.");
+  const next = nextBirthday(person, todayIn("UTC"));
+  const builtin = () => ({
+    ...builtinIdeas({ ...person, notes: `${person.notes} ${extra}`, turning: next.turning }),
+    source: "builtin" as const,
+  });
+  // AI is optional: without a key (or if the call fails) use the built-in ideas.
+  if (!process.env.ANTHROPIC_API_KEY) return builtin();
+  try {
+    return { ...(await aiIdeas(person, fromName, extra, next)), source: "ai" };
+  } catch (err) {
+    console.error("AI ideas failed, using built-in ideas", err);
+    return builtin();
   }
+}
+
+async function aiIdeas(
+  person: LovedOne,
+  fromName: string,
+  extra: string,
+  next: ReturnType<typeof nextBirthday>,
+) {
   client ??= new Anthropic();
 
-  const next = nextBirthday(person, todayIn("UTC"));
   const facts = [
     `Name: ${person.name}`,
     person.relationship && `Relationship to me: ${person.relationship}`,
@@ -69,7 +87,7 @@ export async function generateIdeas(
   });
 
   if (response.stop_reason === "refusal" || !response.parsed_output) {
-    throw new Error("Couldn't come up with ideas this time. Please try again.");
+    throw new Error(`No usable AI output (stop_reason=${response.stop_reason})`);
   }
   return response.parsed_output;
 }

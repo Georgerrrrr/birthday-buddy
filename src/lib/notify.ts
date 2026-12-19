@@ -1,63 +1,132 @@
-import "server-only";
+
+import { eq } from "drizzle-orm";
 import { Resend } from "resend";
 import twilio from "twilio";
+import * as webpush from "web-push";
+import { db } from "@/db";
+import { pushSubscriptions, type User } from "@/db/schema";
 
-export type Channel = "email" | "sms" | "call";
+export type Channel = "email" | "push" | "telegram" | "sms" | "call";
+export type Message = { subject: string; text: string; spoken: string; url?: string };
 
-const appUrl = () => process.env.APP_URL ?? "http://localhost:3000";
+export const appUrl = () => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+
+/** Which providers have keys configured on this server. */
+export function providers() {
+  return {
+    email: Boolean(process.env.RESEND_API_KEY),
+    push: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY),
+    telegram: Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_BOT_USERNAME),
+    sms: Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER),
+    call: Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER),
+  } satisfies Record<Channel, boolean>;
+}
+
+/** Channels this user has turned on and has the details for. */
+export async function userChannels(user: User, opts: { onTheDay: boolean }): Promise<Channel[]> {
+  const out: Channel[] = [];
+  if (user.notifyEmail) out.push("email");
+  if (user.notifyPush) {
+    const subs = await db.select({ id: pushSubscriptions.id }).from(pushSubscriptions).where(eq(pushSubscriptions.userId, user.id)).limit(1);
+    if (subs.length) out.push("push");
+  }
+  if (user.notifyTelegram && user.telegramChatId) out.push("telegram");
+  if (user.notifySms && user.phone) out.push("sms");
+  if (user.notifyCall && user.phone && opts.onTheDay) out.push("call");
+  return out;
+}
 
 let resend: Resend | null = null;
 let tw: ReturnType<typeof twilio> | null = null;
+let vapidReady = false;
 
-function twilioClient() {
-  const sid = process.env.TWILIO_ACCOUNT_SID;
-  const token = process.env.TWILIO_AUTH_TOKEN;
-  if (!sid || !token || !process.env.TWILIO_FROM_NUMBER) return null;
-  tw ??= twilio(sid, token);
-  return tw;
-}
-
-export function channelAvailable(channel: Channel) {
-  if (channel === "email") return Boolean(process.env.RESEND_API_KEY);
-  return twilioClient() !== null;
+export async function telegramApi(method: string, body: unknown) {
+  const base = process.env.TELEGRAM_API_BASE ?? "https://api.telegram.org";
+  const res = await fetch(`${base}/bot${process.env.TELEGRAM_BOT_TOKEN}/${method}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const json = (await res.json().catch(() => ({}))) as { ok?: boolean; description?: string };
+  if (!res.ok || !json.ok) throw new Error(`Telegram ${method} failed: ${json.description ?? res.status}`);
+  return json;
 }
 
 /**
- * Sends one reminder. When a provider isn't configured the message is
- * logged instead, so the whole flow can be tried locally without keys.
+ * Delivers one message to a user over one channel. When the provider isn't
+ * configured the message is logged instead, so everything can be tried
+ * locally without accounts.
  */
-export async function send(
-  channel: Channel,
-  to: string,
-  msg: { subject: string; text: string; spoken: string },
-) {
-  if (!channelAvailable(channel)) {
-    console.log(`[notify:${channel}] (provider not configured) to=${to}\n${msg.subject}\n${msg.text}`);
+export async function deliver(user: User, channel: Channel, msg: Message) {
+  const link = msg.url ?? `${appUrl()}/dashboard`;
+  if (!providers()[channel]) {
+    console.log(`[notify:${channel}] (provider not configured) user=${user.id}\n${msg.subject}\n${msg.text}`);
     return;
   }
 
-  if (channel === "email") {
-    resend ??= new Resend(process.env.RESEND_API_KEY);
-    const { error } = await resend.emails.send({
-      from: process.env.EMAIL_FROM ?? "Birthday Buddy <reminders@example.com>",
-      to,
-      subject: msg.subject,
-      text: `${msg.text}\n\nOpen Birthday Buddy: ${appUrl()}/dashboard`,
-    });
-    if (error) throw new Error(`Email failed: ${error.message}`);
-    return;
-  }
-
-  const client = twilioClient()!;
-  const from = process.env.TWILIO_FROM_NUMBER!;
-  if (channel === "sms") {
-    await client.messages.create({ to, from, body: `${msg.text}\n${appUrl()}/dashboard` });
-  } else {
-    const say = msg.spoken.replace(/[<>&]/g, "");
-    await client.calls.create({
-      to,
-      from,
-      twiml: `<Response><Pause length="1"/><Say voice="alice">${say}</Say><Pause length="1"/><Say voice="alice">${say}</Say></Response>`,
-    });
+  switch (channel) {
+    case "email": {
+      resend ??= new Resend(process.env.RESEND_API_KEY);
+      const { error } = await resend.emails.send({
+        from: process.env.EMAIL_FROM ?? "Birthday Buddy <onboarding@resend.dev>",
+        to: user.email,
+        subject: msg.subject,
+        text: `${msg.text}\n\nOpen Birthday Buddy: ${link}`,
+      });
+      if (error) throw new Error(`Email failed: ${error.message}`);
+      return;
+    }
+    case "push": {
+      if (!vapidReady) {
+        webpush.setVapidDetails(
+          process.env.VAPID_SUBJECT ?? appUrl(),
+          process.env.VAPID_PUBLIC_KEY!,
+          process.env.VAPID_PRIVATE_KEY!,
+        );
+        vapidReady = true;
+      }
+      const subs = await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, user.id));
+      const payload = JSON.stringify({ title: msg.subject, body: msg.text, url: link });
+      let delivered = 0;
+      for (const s of subs) {
+        try {
+          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload);
+          delivered++;
+        } catch (err) {
+          const status = (err as { statusCode?: number }).statusCode;
+          // The browser unsubscribed: forget this device.
+          if (status === 404 || status === 410) {
+            await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, s.id));
+          } else {
+            console.error("Push failed", err);
+          }
+        }
+      }
+      if (subs.length && !delivered) throw new Error("Push failed on every device");
+      return;
+    }
+    case "telegram": {
+      await telegramApi("sendMessage", {
+        chat_id: user.telegramChatId,
+        text: `${msg.subject}\n\n${msg.text}\n\n${link}`,
+      });
+      return;
+    }
+    case "sms":
+    case "call": {
+      tw ??= twilio(process.env.TWILIO_ACCOUNT_SID!, process.env.TWILIO_AUTH_TOKEN!);
+      const from = process.env.TWILIO_FROM_NUMBER!;
+      if (channel === "sms") {
+        await tw.messages.create({ to: user.phone!, from, body: `${msg.text}\n${link}` });
+      } else {
+        const say = msg.spoken.replace(/[<>&]/g, "");
+        await tw.calls.create({
+          to: user.phone!,
+          from,
+          twiml: `<Response><Pause length="1"/><Say>${say}</Say><Pause length="1"/><Say>${say}</Say></Response>`,
+        });
+      }
+      return;
+    }
   }
 }

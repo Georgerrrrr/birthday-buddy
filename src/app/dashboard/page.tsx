@@ -86,7 +86,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
           )}
         </section>
 
-        <aside className="card h-fit lg:sticky lg:top-24">
+        <aside id="add" className="card h-fit scroll-mt-24 lg:sticky lg:top-24">
           <h2 className="font-display text-xl font-semibold">Add someone</h2>
           <div className="mt-4">
             <PersonForm action={addLovedOne} submitLabel="Add birthday" resetOnSuccess />

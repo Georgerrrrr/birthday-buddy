@@ -1,4 +1,4 @@
-import "server-only";
+
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { lovedOnes, reminderLog, users, type LovedOne, type User } from "@/db/schema";
@@ -10,10 +10,10 @@ import {
   todayIn,
   type UpcomingBirthday,
 } from "./birthdays";
-import { send, type Channel } from "./notify";
+import { deliver, userChannels } from "./notify";
 
 /** Reminders go out from this local hour onwards, so nobody is called at midnight. */
-const SEND_FROM_HOUR = 9;
+const SEND_FROM_HOUR = Number(process.env.REMINDER_HOUR ?? 9);
 
 export function composeReminder(user: Pick<User, "name">, person: LovedOne, b: UpcomingBirthday) {
   const turning = b.turning ? `, turning ${b.turning}` : "";
@@ -53,13 +53,10 @@ export async function runReminders(now: Date = new Date()): Promise<RunResult> {
       const b = nextBirthday(person, today);
       if (!days.includes(b.daysUntil)) continue;
 
-      const targets: [Channel, string][] = [];
-      if (user.notifyEmail) targets.push(["email", user.email]);
-      if (user.notifySms && user.phone) targets.push(["sms", user.phone]);
-      if (user.notifyCall && user.phone && b.daysUntil === 0) targets.push(["call", user.phone]);
+      const channels = await userChannels(user, { onTheDay: b.daysUntil === 0 });
 
       const msg = composeReminder(user, person, b);
-      for (const [channel, to] of targets) {
+      for (const channel of channels) {
         const key = {
           lovedOneId: person.id,
           birthdayDate: formatDate(b.date),
@@ -77,7 +74,7 @@ export async function runReminders(now: Date = new Date()): Promise<RunResult> {
           continue;
         }
         try {
-          await send(channel, to, msg);
+          await deliver(user, channel, { ...msg, url: `${process.env.APP_URL ?? "http://localhost:3000"}/people/${person.id}` });
           result.sent++;
         } catch (err) {
           console.error(`Reminder ${channel} for loved one ${person.id} failed`, err);

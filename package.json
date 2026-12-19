@@ -5,12 +5,16 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node .next/standalone/server.js",
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "test": "tsx --test tests/*.test.ts",
-    "reminders": "curl -s -H \"Authorization: Bearer $CRON_SECRET\" ${APP_URL:-http://localhost:3000}/api/cron/reminders"
+    "reminders": "curl -s -H \"Authorization: Bearer $CRON_SECRET\" ${APP_URL:-http://localhost:3000}/api/cron/reminders",
+    "push:keys": "tsx scripts/vapid-keys.ts",
+    "telegram:setup": "node --env-file=.env --import tsx scripts/telegram-setup.ts",
+    "postbuild": "cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
@@ -24,13 +28,16 @@
     "resend": "^6.50.0",
     "server-only": "^0.0.1",
     "twilio": "^6.4.1",
+    "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",

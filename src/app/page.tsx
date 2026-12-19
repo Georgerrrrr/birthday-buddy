@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InstallButton } from "@/components/pwa";
 import { getCurrentUser } from "@/lib/dal";
 
 const steps = [
@@ -40,6 +41,9 @@ export default async function Home() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={cta.href} className="btn-primary px-7 py-3 text-base">{cta.label}</Link>
               {!user && <Link href="/login" className="btn-ghost px-7 py-3 text-base">I have an account</Link>}
+            </div>
+            <div className="mt-4">
+              <InstallButton className="text-sm font-medium text-rose hover:underline" label="Get the app on your phone" />
             </div>
           </div>
 

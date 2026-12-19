@@ -8,6 +8,13 @@
       "when": 1797690724089,
       "tag": "0000_milky_expediter",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797691000553,
+      "tag": "0001_red_lorna_dane",
+      "breakpoints": true
     }
   ]
 }

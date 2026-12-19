@@ -51,6 +51,8 @@ export const SettingsSchema = z.object({
   notifyEmail: z.boolean(),
   notifySms: z.boolean(),
   notifyCall: z.boolean(),
+  notifyPush: z.boolean(),
+  notifyTelegram: z.boolean(),
   reminderDays: z.array(z.coerce.number().int().min(0).max(60)).max(10),
 });
 

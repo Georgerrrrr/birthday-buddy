@@ -17,6 +17,11 @@ export const users = sqliteTable("users", {
   notifySms: integer("notify_sms", { mode: "boolean" }).notNull().default(true),
   // Phone call on the birthday itself
   notifyCall: integer("notify_call", { mode: "boolean" }).notNull().default(false),
+  notifyPush: integer("notify_push", { mode: "boolean" }).notNull().default(true),
+  notifyTelegram: integer("notify_telegram", { mode: "boolean" }).notNull().default(true),
+  telegramChatId: text("telegram_chat_id"),
+  // One-time code used in the t.me/<bot>?start=<code> link
+  telegramLinkCode: text("telegram_link_code").unique(),
   // Comma separated list of "days before" to remind, e.g. "7,1,0"
   reminderDays: text("reminder_days").notNull().default("7,1,0"),
   createdAt: integer("created_at", { mode: "timestamp" })
@@ -41,6 +46,20 @@ export const lovedOnes = sqliteTable("loved_ones", {
     .default(sql`(unixepoch())`),
 });
 
+// Browser push subscriptions (one per device/browser).
+export const pushSubscriptions = sqliteTable("push_subscriptions", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
 // One row per reminder we've sent, so the daily job never sends twice.
 export const reminderLog = sqliteTable(
   "reminder_log",
@@ -51,7 +70,7 @@ export const reminderLog = sqliteTable(
       .references(() => lovedOnes.id, { onDelete: "cascade" }),
     birthdayDate: text("birthday_date").notNull(), // YYYY-MM-DD of the occurrence
     daysBefore: integer("days_before").notNull(),
-    channel: text("channel").notNull(), // email | sms | call
+    channel: text("channel").notNull(), // email | sms | call | push | telegram
     sentAt: integer("sent_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),

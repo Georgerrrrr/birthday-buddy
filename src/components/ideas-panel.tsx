@@ -47,6 +47,9 @@ export function IdeasPanel({ personId, name }: { personId: number; name: string 
 
       {ideas && !pending && (
         <div className="mt-6 space-y-8">
+          <p className="text-xs text-muted">
+            {ideas.source === "ai" ? "✨ Personalised with AI" : "Suggestions picked from their interests and description. Press “New ideas” for more."}
+          </p>
           <section>
             <h3 className="mb-3 font-semibold">🎁 Gift ideas</h3>
             <ul className="space-y-2">

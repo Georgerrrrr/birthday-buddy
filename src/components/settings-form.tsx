@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { updateSettings } from "@/app/actions/people";
 
 const DAY_OPTIONS = [
@@ -21,6 +21,8 @@ export function SettingsForm({
     notifyEmail: boolean;
     notifySms: boolean;
     notifyCall: boolean;
+    notifyPush: boolean;
+    notifyTelegram: boolean;
     reminderDays: number[];
     email: string;
   };
@@ -30,12 +32,20 @@ export function SettingsForm({
   const err = (k: string) => state?.errors?.[k]?.[0];
 
   return (
-    <form action={action} className="space-y-8">
+    <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }} className="space-y-8">
       <section className="card space-y-4">
         <h2 className="font-display text-xl font-semibold">How should we remind you?</h2>
         <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-rose has-checked:bg-rose/5">
           <input type="checkbox" name="notifyEmail" defaultChecked={user.notifyEmail} className="mt-1 accent-rose" />
-          <span><b>📧 Email</b><br /><span className="text-sm text-muted">To {user.email}</span></span>
+          <span><b>📧 Email</b> <span className="rounded-full bg-mint px-2 py-0.5 text-xs">Free</span><br /><span className="text-sm text-muted">To {user.email}</span></span>
+        </label>
+        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-rose has-checked:bg-rose/5">
+          <input type="checkbox" name="notifyPush" defaultChecked={user.notifyPush} className="mt-1 accent-rose" />
+          <span><b>🔔 Browser notifications</b> <span className="rounded-full bg-mint px-2 py-0.5 text-xs">Free</span><br /><span className="text-sm text-muted">On devices you turned on above</span></span>
+        </label>
+        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-rose has-checked:bg-rose/5">
+          <input type="checkbox" name="notifyTelegram" defaultChecked={user.notifyTelegram} className="mt-1 accent-rose" />
+          <span><b>✈️ Telegram</b> <span className="rounded-full bg-mint px-2 py-0.5 text-xs">Free</span><br /><span className="text-sm text-muted">Once connected above</span></span>
         </label>
         <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-rose has-checked:bg-rose/5">
           <input type="checkbox" name="notifySms" defaultChecked={user.notifySms} className="mt-1 accent-rose" />
