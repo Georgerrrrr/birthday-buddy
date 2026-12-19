@@ -39,3 +39,22 @@ test("phone: install button and app-style bottom navigation", async ({ page }) =
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("music starts on the first tap, can be stopped, and stays off", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  const btn = page.getByRole("button", { name: /Stop the music|Play music/ });
+  await expect(btn).toHaveAttribute("aria-pressed", "false");
+  await page.locator("main h1").first().click();
+  await expect(btn).toHaveAttribute("aria-pressed", "true");
+  await expect(btn).toHaveAccessibleName("Stop the music");
+  await page.waitForTimeout(1200); // let a few notes play
+  await btn.click();
+  await expect(btn).toHaveAttribute("aria-pressed", "false");
+  await page.reload();
+  await page.locator("main h1").first().click();
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("button", { name: "Play music" })).toHaveAttribute("aria-pressed", "false");
+  expect(errors).toEqual([]);
+});

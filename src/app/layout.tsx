@@ -9,6 +9,7 @@ import { getCurrentUser } from "@/lib/dal";
 import { LangSwitch } from "@/components/lang-switch";
 import { BottomNav, TopNav } from "@/components/nav";
 import { ServiceWorker } from "@/components/pwa";
+import { MusicButton } from "@/components/music-button";
 import { ThemeButton } from "@/components/theme-button";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getDict } from "@/lib/i18n/server";
@@ -60,6 +61,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                   <Link href="/#how" className="hidden rounded-full px-3 py-2.5 font-bold text-muted hover:text-ink md:block">{t.ui.howItWorks}</Link>
                 )}
                 <LangSwitch />
+                <MusicButton />
                 <ThemeButton />
                 {user ? (
                   <Link href="/settings#notify" aria-label={t.ui.notifications} className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-accent">

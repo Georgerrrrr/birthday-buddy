@@ -81,6 +81,8 @@ const en = {
     celebrate: (n: string, d: number): string =>
       d === 0 ? `${n} is in, and it's their birthday today!` : `${n} is in! ${d === 1 ? "1 day" : `${d} days`} to their birthday.`,
     celebrateLead: "We'll remind you in time. Tap them to get ready.",
+    musicPlay: "Play music",
+    musicStop: "Stop the music",
     birthdayDm: "Birthday",
     dayMonthPh: "dd.mm",
     yearIfYouWant: "Year (if you want)",
@@ -381,6 +383,8 @@ const bg: Dict = {
     celebrate: (n, d) =>
       d === 0 ? `${n} е добавен и има рожден ден днес!` : `${n} е добавен! Остават ${d === 1 ? "1 ден" : `${d} дни`} до рождения ден.`,
     celebrateLead: "Ще ти напомним навреме. Докосни го, за да се подготвиш.",
+    musicPlay: "Пусни музиката",
+    musicStop: "Спри музиката",
     birthdayDm: "Рожден ден",
     dayMonthPh: "дд.мм",
     yearIfYouWant: "Година (ако искаш)",
