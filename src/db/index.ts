@@ -8,7 +8,7 @@ import * as schema from "./schema";
 function databaseUrl() {
   const url = process.env.DATABASE_URL ?? "file:local.db";
   if (!url.startsWith("file:") || path.isAbsolute(url.slice(5))) return url;
-  return `file:${path.join(process.env.INIT_CWD ?? process.cwd(), url.slice(5)).replace(/\\/g, "/")}`;
+  return `file:${path.join(/* turbopackIgnore: true */ process.env.INIT_CWD ?? process.cwd(), url.slice(5)).replace(/\\/g, "/")}`;
 }
 
 const client = createClient({ url: databaseUrl(), authToken: process.env.DATABASE_AUTH_TOKEN });

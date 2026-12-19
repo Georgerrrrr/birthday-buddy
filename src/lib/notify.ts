@@ -7,7 +7,8 @@ import * as webpush from "web-push";
 import { db } from "@/db";
 import { pushSubscriptions, type User } from "@/db/schema";
 import { dicts } from "./i18n/dict";
-import { escapeHtml, renderEmail, type EmailCard } from "./email-template";
+import { escapeHtml, pushContent, pushImageText, renderEmail, type EmailCard } from "./email-template";
+import { signPushImage } from "./push-image";
 
 export type Channel = "email" | "push" | "telegram" | "sms" | "call";
 export type Message = { subject: string; text: string; spoken: string; url?: string; card?: EmailCard };
@@ -44,7 +45,7 @@ export async function userChannels(user: User, opts: { onTheDay: boolean }): Pro
  * Which email provider sends: EMAIL_PROVIDER ("resend" | "smtp") if set,
  * otherwise Resend when it has a key (it can send from your own domain), else SMTP.
  */
-function useSmtp() {
+function shouldUseSmtp() {
   const choice = process.env.EMAIL_PROVIDER?.toLowerCase();
   if (choice === "smtp") return smtpConfigured();
   if (choice === "resend") return false;
@@ -100,7 +101,7 @@ export async function deliver(user: User, channel: Channel, msg: Message) {
   switch (channel) {
     case "email": {
       const mail = composeEmail(user, msg, link);
-      if (useSmtp()) {
+      if (shouldUseSmtp()) {
         // Gmail only sends "from" the account itself, so default to it.
         const from = process.env.EMAIL_FROM?.includes(process.env.SMTP_USER!)
           ? process.env.EMAIL_FROM
@@ -139,11 +140,21 @@ export async function deliver(user: User, channel: Channel, msg: Message) {
         vapidReady = true;
       }
       const subs = await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, user.id));
-      const payload = JSON.stringify({ title: msg.subject, body: msg.text, url: link });
+      const payload = JSON.stringify(
+        msg.card
+          ? {
+              ...pushContent(user.locale, msg.card),
+              url: link,
+              tag: `bb-${msg.card.name}-${msg.card.date.month}-${msg.card.date.day}`,
+              image: `${appUrl()}/api/push-image?${signPushImage(pushImageText(user.locale, msg.card))}`,
+              loud: true,
+            }
+          : { title: msg.subject, body: msg.text, url: link },
+      );
       let delivered = 0;
       for (const s of subs) {
         try {
-          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload);
+          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { urgency: "high", TTL: 60 * 60 * 24 });
           delivered++;
         } catch (err) {
           const status = (err as { statusCode?: number }).statusCode;
@@ -213,6 +224,7 @@ export function composeEmail(user: Pick<User, "locale" | "name">, msg: Message, 
       card: msg.card,
       link: showLinks ? link : null,
       settingsUrl: showLinks ? settingsUrl : null,
+      assetBase: showLinks ? new URL(link).origin : null,
     });
     return { text, html, headers };
   }

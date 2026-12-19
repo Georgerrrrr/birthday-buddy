@@ -10,6 +10,7 @@ import { nextBirthday, todayIn } from "@/lib/birthdays";
 import { composeReminder } from "@/lib/reminders";
 import { requireUser } from "@/lib/dal";
 import { dicts } from "@/lib/i18n/dict";
+import { getLocale } from "@/lib/i18n/server";
 import { deliver, providers, userChannels, type Channel } from "@/lib/notify";
 
 export async function startTelegramLink(): Promise<{ url?: string; error?: string }> {
@@ -64,7 +65,11 @@ export async function removePushSubscription(endpoint: string) {
 export type TestResult = { channel: Channel; status: "sent" | "logged" | "failed"; error?: string };
 
 export async function sendTestReminder(): Promise<{ results: TestResult[] }> {
-  const user = await requireUser();
+  const signedIn = await requireUser();
+  // The test is in the language the site is shown in right now, and so are later reminders.
+  const locale = await getLocale();
+  if (signedIn.locale !== locale) await db.update(users).set({ locale }).where(eq(users.id, signedIn.id));
+  const user = { ...signedIn, locale };
   const channels = await userChannels(user, { onTheDay: true });
   const configured = providers();
   const results: TestResult[] = [];

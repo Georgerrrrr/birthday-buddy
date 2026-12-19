@@ -1,5 +1,5 @@
 // Birthday Buddy service worker: offline support + push notifications.
-const VERSION = "bb-v1";
+const VERSION = "bb-v2";
 const OFFLINE_URL = "/offline";
 
 self.addEventListener("install", (event) => {
@@ -56,19 +56,35 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { title: "Birthday Buddy", body: event.data ? event.data.text() : "" };
   }
-  event.waitUntil(
-    self.registration.showNotification(data.title || "Birthday Buddy", {
-      body: data.body || "",
-      icon: "/icons/icon-192.png",
-      badge: "/icons/badge-96.png",
-      data: { url: data.url || "/dashboard" },
-    }),
-  );
+  const options = {
+    body: data.body || "",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/badge-96.png",
+    data: { url: data.url || "/dashboard", wishUrl: data.wishUrl || null },
+  };
+  if (data.loud) {
+    // A reminder should stand out: big picture, stays until dismissed, buzz, re-alert.
+    Object.assign(options, {
+      image: data.image,
+      tag: data.tag,
+      renotify: Boolean(data.tag),
+      requireInteraction: true,
+      vibrate: [300, 120, 300, 120, 600],
+      actions: (data.actions || []).slice(0, 2),
+      timestamp: Date.now(),
+    });
+  }
+  event.waitUntil(self.registration.showNotification(data.title || "Birthday Buddy", options));
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = event.notification.data?.url || "/dashboard";
+  const data = event.notification.data || {};
+  if (event.action === "wish" && data.wishUrl) {
+    event.waitUntil(self.clients.openWindow(data.wishUrl));
+    return;
+  }
+  const url = data.url || "/dashboard";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const client of list) {

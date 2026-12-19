@@ -153,8 +153,9 @@ function wishes(p: PersonInput, bg: boolean): Wish[] {
   ];
 }
 
-export function builtinIdeas(p: PersonInput, locale: "en" | "bg" = "en"): Ideas {
-  const bg = locale === "bg" || looksBulgarian(p);
+/** With a locale, everything is in that one language; without, it follows the text the person was described in. */
+export function builtinIdeas(p: PersonInput, locale?: "en" | "bg"): Ideas {
+  const bg = locale ? locale === "bg" : looksBulgarian(p);
   const text = `${p.interests} ${p.notes}`.toLowerCase();
   const rel = p.relationship.toLowerCase();
   const matched = TOPICS.filter((t) => has(text, t.keys));

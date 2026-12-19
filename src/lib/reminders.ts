@@ -31,6 +31,8 @@ export function composeReminder(user: Pick<User, "name" | "locale">, person: Lov
     subject,
     card: {
       name: person.name,
+      relationship: person.relationship,
+      plan: ideas.plan[0] ?? null,
       date: b.date,
       daysUntil: b.daysUntil,
       turning: b.turning,

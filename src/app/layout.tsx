@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Geist } from "next/font/google";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { users } from "@/db/schema";
 import { getCurrentUser } from "@/lib/dal";
 import { logout } from "@/app/actions/auth";
 import { BottomNav, InstallButton, ServiceWorker } from "@/components/pwa";
@@ -32,6 +35,10 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
   const { locale, t } = await getDict();
+  // Reminders follow the language the person uses the site in.
+  if (user && user.locale !== locale) {
+    await db.update(users).set({ locale }).where(eq(users.id, user.id));
+  }
   return (
     <html lang={locale} className={`${geistSans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
