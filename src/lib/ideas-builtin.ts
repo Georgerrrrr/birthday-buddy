@@ -1,5 +1,6 @@
 // Gift ideas, plans and wishes that work with no AI and no network.
 // Matches the person's interests and description against a small catalog.
+import { BG } from "./ideas-bg";
 
 export type Gift = { title: string; why: string; priceRange: string };
 export type Plan = { title: string; details: string };
@@ -133,12 +134,12 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
-const isBulgarian = (p: PersonInput) => /[\u0400-\u04FF]/.test(`${p.interests} ${p.notes} ${p.relationship} ${p.name}`);
+export const looksBulgarian = (p: PersonInput) => /[\u0400-\u04FF]/.test(`${p.interests} ${p.notes} ${p.relationship} ${p.name}`);
 
-function wishes(p: PersonInput): Wish[] {
+function wishes(p: PersonInput, bg: boolean): Wish[] {
   const n = p.name;
   const age = p.turning;
-  if (isBulgarian(p)) {
+  if (bg) {
     return [
       { tone: "Сърдечно", text: `Честит рожден ден, ${n}! 🎂 Благодаря ти, че си в живота ми. Пожелавам ти здраве, много усмивки и година, пълна с хубави моменти${age ? ` – ${age} ти отиват чудесно` : ""}. Обичам те!` },
       { tone: "Забавно", text: `Честит рожден ден, ${n}! 🎉 ${age ? `${age} години, а изглеждаш все по-добре` : "Пак си с година по-мъдър/а, а изглеждаш все по-добре"} – сподели тайната! Да ти е сладка тортата и лек махмурлукът 😄` },
@@ -152,7 +153,8 @@ function wishes(p: PersonInput): Wish[] {
   ];
 }
 
-export function builtinIdeas(p: PersonInput): Ideas {
+export function builtinIdeas(p: PersonInput, locale: "en" | "bg" = "en"): Ideas {
+  const bg = locale === "bg" || looksBulgarian(p);
   const text = `${p.interests} ${p.notes}`.toLowerCase();
   const rel = p.relationship.toLowerCase();
   const matched = TOPICS.filter((t) => has(text, t.keys));
@@ -169,7 +171,11 @@ export function builtinIdeas(p: PersonInput): Ideas {
 
   const plans: Plan[] = shuffle(matched.flatMap((t) => (t.plans ?? []).map(([title, details]) => ({ title, details }))));
   if (p.turning && p.turning % 10 === 0) {
-    plans.unshift({ title: `A big ${p.turning}th party`, details: `A round birthday deserves a celebration: gather friends and family, maybe with a slideshow of ${p.name}'s ${p.turning} years.` });
+    plans.unshift(
+      bg
+        ? { title: `Голямо парти за ${p.turning}`, details: `Кръглата годишнина заслужава празник: събери приятели и семейство, може и със слайдшоу от ${p.turning}-те години на ${p.name}.` }
+        : { title: `A big ${p.turning}th party`, details: `A round birthday deserves a celebration: gather friends and family, maybe with a slideshow of ${p.name}'s ${p.turning} years.` },
+    );
   }
   if (has(rel, ["partner", "wife", "husband", "girlfriend", "boyfriend", "съпруг", "приятелк", "гадже", "любим"])) {
     plans.push({ title: "A surprise date", details: "Plan the whole evening and keep it a secret until you leave the house." });
@@ -179,5 +185,13 @@ export function builtinIdeas(p: PersonInput): Ideas {
   }
   for (const g of shuffle(GENERIC_PLANS)) if (plans.length < 3) plans.push(g);
 
-  return { gifts, plan: plans.slice(0, 3), wishes: wishes(p) };
+  const tr = <T extends { title: string }>(item: T, second: "why" | "details"): T => {
+    const b = bg ? BG[item.title] : undefined;
+    return b ? { ...item, title: b[0], [second]: b[1] } : item;
+  };
+  return {
+    gifts: gifts.map((g) => tr(g, "why")),
+    plan: plans.slice(0, 3).map((x) => tr(x, "details")),
+    wishes: wishes(p, bg),
+  };
 }

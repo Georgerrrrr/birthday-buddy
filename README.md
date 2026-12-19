@@ -39,7 +39,11 @@ Trigger the reminder job by hand:
 CRON_SECRET=... npm run reminders
 ```
 
-Run the tests: `npm test`.
+Run the tests: `npm test` (unit) and `npm run build && npm run test:e2e` (browser, uses fake Telegram/push services).
+
+On Windows with Smart App Control, the default compiler may be blocked; use `npm run build:compat` instead of `npm run build`.
+
+The site is in **Bulgarian and English**. It picks the visitor's browser language and has a БГ/EN switch in the header; reminders are sent in each user's language.
 
 ## Deploying
 

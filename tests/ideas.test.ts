@@ -21,5 +21,5 @@ test("works with no interests at all", () => {
 test("Bulgarian description gives Bulgarian wishes and matches topics", () => {
   const r = builtinIdeas({ name: "Мария", relationship: "майка", interests: "градина, книги", notes: "обича да чете", turning: 55 });
   assert.match(r.wishes[0].text, /Честит рожден ден, Мария/);
-  assert.ok(r.gifts.some((g) => /garden|seed|botanical|book|e-reader|bookshop/i.test(g.title)));
+  assert.ok(r.gifts.some((g) => /градин|семена|ботаническа|книг|четец|книжарница/i.test(g.title)));
 });

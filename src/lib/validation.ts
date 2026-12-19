@@ -9,28 +9,28 @@ export const PhoneSchema = z
     z.union([
       z.literal(""),
       z.string().regex(/^\+[1-9]\d{6,14}$/, {
-        error: "Use international format with country code, e.g. +1 555 123 4567.",
+        error: "phoneInvalid",
       }),
     ]),
   )
   .transform((v) => (v === "" ? null : v));
 
 export const SignupSchema = z.object({
-  name: z.string().trim().min(1, { error: "Please tell us your name." }).max(100),
-  email: z.email({ error: "Please enter a valid email." }).trim().toLowerCase(),
-  password: z.string().min(8, { error: "Use at least 8 characters." }).max(200),
+  name: z.string().trim().min(1, { error: "nameRequired" }).max(100),
+  email: z.email({ error: "emailInvalid" }).trim().toLowerCase(),
+  password: z.string().min(8, { error: "passwordShort" }).max(200),
   phone: PhoneSchema,
   timezone: z.string().max(64).optional(),
 });
 
 export const LoginSchema = z.object({
-  email: z.email({ error: "Please enter a valid email." }).trim().toLowerCase(),
-  password: z.string().min(1, { error: "Please enter your password." }),
+  email: z.email({ error: "emailInvalid" }).trim().toLowerCase(),
+  password: z.string().min(1, { error: "passwordRequired" }),
 });
 
 export const LovedOneSchema = z
   .object({
-    name: z.string().trim().min(1, { error: "Name is required." }).max(100),
+    name: z.string().trim().min(1, { error: "nameRequired" }).max(100),
     relationship: z.string().trim().max(50).default(""),
     birthMonth: z.coerce.number().int().min(1).max(12),
     birthDay: z.coerce.number().int().min(1).max(31),
@@ -42,7 +42,7 @@ export const LovedOneSchema = z
   })
   .refine(
     (v) => v.birthDay <= [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][v.birthMonth - 1],
-    { error: "That day doesn't exist in that month.", path: ["birthDay"] },
+    { error: "dayInvalid", path: ["birthDay"] },
   );
 
 export const SettingsSchema = z.object({
@@ -56,6 +56,7 @@ export const SettingsSchema = z.object({
   reminderDays: z.array(z.coerce.number().int().min(0).max(60)).max(10),
 });
 
+// Error and message strings are keys into the i18n dictionary (t.errors / literal keys).
 export type FormState = {
   errors?: Record<string, string[] | undefined>;
   message?: string;

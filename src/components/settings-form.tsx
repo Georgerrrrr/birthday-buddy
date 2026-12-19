@@ -1,21 +1,16 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { updateSettings } from "@/app/actions/people";
+import { useT } from "@/lib/i18n/client";
+import { errorText } from "@/lib/i18n/dict";
+import { PushConnect, TelegramConnect } from "./channel-connect";
 
-const DAY_OPTIONS = [
-  [14, "2 weeks before"],
-  [7, "1 week before"],
-  [3, "3 days before"],
-  [1, "The day before"],
-  [0, "On the day"],
-] as const;
+const DAYS = [14, 7, 3, 1, 0];
 
-export function SettingsForm({
-  user,
-  timezones,
-}: {
+type Props = {
   user: {
+    email: string;
     phone: string | null;
     timezone: string;
     notifyEmail: boolean;
@@ -24,66 +19,92 @@ export function SettingsForm({
     notifyPush: boolean;
     notifyTelegram: boolean;
     reminderDays: number[];
-    email: string;
   };
   timezones: string[];
+  push: { vapidKey: string | null; devices: number };
+  telegram: { available: boolean; connected: boolean };
+};
+
+function Row({ name, checked, title, hint, free, children }: {
+  name: string; checked: boolean; title: string; hint?: string; free?: string; children?: React.ReactNode;
 }) {
+  return (
+    <div className="py-4">
+      <label className="flex cursor-pointer items-center justify-between gap-4">
+        <span>
+          <span className="font-medium">{title}</span>
+          {free && <span className="ml-2 text-xs text-emerald-700">{free}</span>}
+          {hint && <span className="block text-sm text-muted">{hint}</span>}
+        </span>
+        <input type="checkbox" name={name} defaultChecked={checked} className="h-5 w-5 shrink-0 accent-black" />
+      </label>
+      {children && <div className="mt-2">{children}</div>}
+    </div>
+  );
+}
+
+export function SettingsForm({ user, timezones, push, telegram }: Props) {
+  const t = useT();
+  const s = t.settings;
   const [state, action, pending] = useActionState(updateSettings, undefined);
-  const err = (k: string) => state?.errors?.[k]?.[0];
+  const [phoneNeeded, setPhoneNeeded] = useState(user.notifySms || user.notifyCall);
+  const err = (k: string) => errorText(t, state?.errors?.[k]?.[0]);
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }} className="space-y-8">
-      <section className="card space-y-4">
-        <h2 className="font-semibold">How should we remind you?</h2>
-        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-ink">
-          <input type="checkbox" name="notifyEmail" defaultChecked={user.notifyEmail} className="mt-1 accent-black" />
-          <span><b>📧 Email</b> <span className="ml-1 text-xs font-normal text-emerald-700">Free</span><br /><span className="text-sm text-muted">To {user.email}</span></span>
-        </label>
-        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-ink">
-          <input type="checkbox" name="notifyPush" defaultChecked={user.notifyPush} className="mt-1 accent-black" />
-          <span><b>🔔 Browser notifications</b> <span className="ml-1 text-xs font-normal text-emerald-700">Free</span><br /><span className="text-sm text-muted">On devices you turned on above</span></span>
-        </label>
-        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-ink">
-          <input type="checkbox" name="notifyTelegram" defaultChecked={user.notifyTelegram} className="mt-1 accent-black" />
-          <span><b>✈️ Telegram</b> <span className="ml-1 text-xs font-normal text-emerald-700">Free</span><br /><span className="text-sm text-muted">Once connected above</span></span>
-        </label>
-        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-ink">
-          <input type="checkbox" name="notifySms" defaultChecked={user.notifySms} className="mt-1 accent-black" />
-          <span><b>💬 Text message</b><br /><span className="text-sm text-muted">An SMS to your phone</span></span>
-        </label>
-        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-ink">
-          <input type="checkbox" name="notifyCall" defaultChecked={user.notifyCall} className="mt-1 accent-black" />
-          <span><b>📞 Phone call</b><br /><span className="text-sm text-muted">A short automated call on the birthday itself</span></span>
-        </label>
-        <div>
-          <label className="label" htmlFor="phone">Phone number</label>
-          <input id="phone" name="phone" type="tel" className="input" defaultValue={user.phone ?? ""} placeholder="+1 555 123 4567" />
-          {err("phone") ? <p className="error">{err("phone")}</p> : <p className="mt-1 text-xs text-muted">Needed for texts and calls. Include your country code.</p>}
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => action(fd));
+      }}
+      onChange={(e) => {
+        const f = e.currentTarget;
+        setPhoneNeeded((f.elements.namedItem("notifySms") as HTMLInputElement).checked || (f.elements.namedItem("notifyCall") as HTMLInputElement).checked);
+      }}
+      className="space-y-8"
+    >
+      <section>
+        <h2 className="font-semibold">{s.how}</h2>
+        <div className="mt-2 divide-y divide-line">
+          <Row name="notifyEmail" checked={user.notifyEmail} title={s.email} hint={s.emailTo(user.email)} free={s.free} />
+          <Row name="notifyPush" checked={user.notifyPush} title={s.push} hint={s.pushLead} free={s.free}>
+            <PushConnect vapidKey={push.vapidKey} deviceCount={push.devices} />
+          </Row>
+          <Row name="notifyTelegram" checked={user.notifyTelegram} title={s.telegram} hint={telegram.connected ? undefined : s.telegramLead} free={s.free}>
+            <TelegramConnect available={telegram.available} connected={telegram.connected} />
+          </Row>
+          <Row name="notifySms" checked={user.notifySms} title={s.sms} hint={s.smsHint} />
+          <Row name="notifyCall" checked={user.notifyCall} title={s.call} hint={s.callHint} />
+        </div>
+        <div className={phoneNeeded || err("phone") ? "mt-2" : "mt-2 hidden"}>
+          <label className="label" htmlFor="phone">{s.phone}</label>
+          <input id="phone" name="phone" type="tel" className="input" defaultValue={user.phone ?? ""} placeholder="+359 888 123 456" />
+          {err("phone") ? <p className="error">{err("phone")}</p> : <p className="mt-1 text-xs text-muted">{s.phoneHelp}</p>}
         </div>
       </section>
 
-      <section className="card space-y-4">
-        <h2 className="font-semibold">When?</h2>
-        <div className="flex flex-wrap gap-2">
-          {DAY_OPTIONS.map(([d, label]) => (
+      <section>
+        <h2 className="font-semibold">{s.when}</h2>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {DAYS.map((d) => (
             <label key={d} className="cursor-pointer rounded-full border border-line px-4 py-2 text-sm has-checked:border-ink has-checked:bg-ink has-checked:text-white">
               <input type="checkbox" name="reminderDays" value={d} defaultChecked={user.reminderDays.includes(d)} className="sr-only" />
-              {label}
+              {s.dayOptions[d]}
             </label>
           ))}
         </div>
-        <div>
-          <label className="label" htmlFor="timezone">Your time zone</label>
-          <select id="timezone" name="timezone" className="input" defaultValue={user.timezone}>
+        <details className="mt-4 text-sm">
+          <summary className="cursor-pointer text-muted">{s.timezone}: {user.timezone.replaceAll("_", " ")}</summary>
+          <select id="timezone" name="timezone" aria-label={s.timezone} className="input mt-2" defaultValue={user.timezone}>
             {timezones.map((tz) => <option key={tz} value={tz}>{tz.replaceAll("_", " ")}</option>)}
           </select>
-          {err("timezone") ? <p className="error">{err("timezone")}</p> : <p className="mt-1 text-xs text-muted">Reminders are sent from 9 AM your time.</p>}
-        </div>
+          <p className="mt-1 text-xs text-muted">{err("timezone") ?? s.timezoneHelp}</p>
+        </details>
       </section>
 
       <div className="flex items-center gap-3">
-        <button className="btn-primary" disabled={pending}>{pending ? "Saving…" : "Save settings"}</button>
-        {state?.message && <p className="text-sm text-emerald-700" role="status">{state.message}</p>}
+        <button className="btn-primary" disabled={pending}>{pending ? s.saving : s.save}</button>
+        {state?.message && <p className="text-sm text-emerald-700" role="status">{s.saved}</p>}
       </div>
     </form>
   );

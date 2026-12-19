@@ -10,6 +10,8 @@ import {
   telegramStatus,
   type TestResult,
 } from "@/app/actions/channels";
+import { useT } from "@/lib/i18n/client";
+import { errorText } from "@/lib/i18n/dict";
 
 function urlBase64ToUint8Array(base64: string) {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -17,7 +19,10 @@ function urlBase64ToUint8Array(base64: string) {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+const small = "rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink disabled:opacity-60";
+
 export function PushConnect({ vapidKey, deviceCount }: { vapidKey: string | null; deviceCount: number }) {
+  const t = useT().settings;
   const [state, setState] = useState<"checking" | "unsupported" | "off" | "on" | "denied">("checking");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -32,6 +37,8 @@ export function PushConnect({ vapidKey, deviceCount }: { vapidKey: string | null
     })().catch(() => setState("unsupported"));
   }, []);
 
+  if (!vapidKey) return <p className="text-xs text-muted">{t.notSetUp}</p>;
+
   const enable = () =>
     start(async () => {
       setError(null);
@@ -39,15 +46,12 @@ export function PushConnect({ vapidKey, deviceCount }: { vapidKey: string | null
         const permission = await Notification.requestPermission();
         if (permission !== "granted") return setState(permission === "denied" ? "denied" : "off");
         const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(vapidKey!),
-        });
+        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(vapidKey) });
         const res = await savePushSubscription(sub.toJSON());
         if (res.error) throw new Error(res.error);
         setState("on");
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Couldn't turn on notifications.");
+        setError(e instanceof Error ? e.message : "error");
       }
     });
 
@@ -63,93 +67,75 @@ export function PushConnect({ vapidKey, deviceCount }: { vapidKey: string | null
     });
 
   return (
-    <div className="rounded-2xl border border-line p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="font-semibold">🔔 Browser notifications <span className="ml-1 text-xs font-normal text-emerald-700">Free</span></p>
-          <p className="text-sm text-muted">
-            {deviceCount > 0 ? `On for ${deviceCount} ${deviceCount === 1 ? "device" : "devices"}.` : "Pop-up reminders on this phone or computer."}
-          </p>
-        </div>
-        {!vapidKey ? (
-          <span className="text-sm text-muted">Not set up on this server yet</span>
-        ) : state === "unsupported" ? (
-          <span className="text-sm text-muted">Not supported in this browser (on iPhone, add the site to your Home Screen first)</span>
-        ) : state === "denied" ? (
-          <span className="text-sm text-muted">Blocked in your browser settings</span>
-        ) : state === "on" ? (
-          <button type="button" className="btn-ghost" onClick={disable} disabled={pending}>Turn off on this device</button>
-        ) : (
-          <button type="button" className="btn-primary" onClick={enable} disabled={pending || state === "checking"}>
-            {pending ? "Turning on…" : "Turn on for this device"}
-          </button>
-        )}
-      </div>
-      {error && <p className="error">{error}</p>}
+    <div className="flex flex-wrap items-center gap-3 text-sm">
+      {deviceCount > 0 && <span className="text-muted">{t.pushOn(deviceCount)}</span>}
+      {state === "unsupported" ? (
+        <span className="text-xs text-muted">{t.pushUnsupported}</span>
+      ) : state === "denied" ? (
+        <span className="text-xs text-muted">{t.pushDenied}</span>
+      ) : state === "on" ? (
+        <button type="button" className={small} onClick={disable} disabled={pending}>{t.pushDisable}</button>
+      ) : (
+        <button type="button" className={small} onClick={enable} disabled={pending || state === "checking"}>
+          {pending ? t.pushEnabling : t.pushEnable}
+        </button>
+      )}
+      {error && <span className="error">{error}</span>}
     </div>
   );
 }
 
 export function TelegramConnect({ available, connected: initial }: { available: boolean; connected: boolean }) {
+  const tt = useT();
+  const t = tt.settings;
   const [connected, setConnected] = useState(initial);
   const [link, setLink] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  // After opening the bot link, check back until the bot has linked the chat.
   useEffect(() => {
     if (!link || connected) return;
-    const t = setInterval(async () => {
+    const id = setInterval(async () => {
       if ((await telegramStatus()).connected) {
         setConnected(true);
         setLink(null);
       }
     }, 3000);
-    return () => clearInterval(t);
+    return () => clearInterval(id);
   }, [link, connected]);
 
+  if (!available) return <p className="text-xs text-muted">{t.notSetUp}</p>;
+
   return (
-    <div className="rounded-2xl border border-line p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="font-semibold">✈️ Telegram <span className="ml-1 text-xs font-normal text-emerald-700">Free</span></p>
-          <p className="text-sm text-muted">{connected ? "Connected. Reminders arrive as Telegram messages." : "Get reminders from our Telegram bot."}</p>
+    <div className="text-sm">
+      {connected ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-emerald-700">{t.telegramConnected}</span>
+          <button type="button" className={small} disabled={pending} onClick={() => start(async () => { await disconnectTelegram(); setConnected(false); })}>
+            {t.telegramDisconnect}
+          </button>
         </div>
-        {!available ? (
-          <span className="text-sm text-muted">Not set up on this server yet</span>
-        ) : connected ? (
-          <button
-            type="button"
-            className="btn-ghost"
-            disabled={pending}
-            onClick={() => start(async () => { await disconnectTelegram(); setConnected(false); })}
-          >
-            Disconnect
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={pending}
-            onClick={() =>
-              start(async () => {
-                setError(null);
-                const res = await startTelegramLink();
-                if (res.error || !res.url) return setError(res.error ?? "Something went wrong.");
-                setLink(res.url);
-                window.open(res.url, "_blank", "noopener");
-              })
-            }
-          >
-            Connect Telegram
-          </button>
-        )}
-      </div>
+      ) : (
+        <button
+          type="button"
+          className={small}
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              setError(null);
+              const res = await startTelegramLink();
+              if (res.error || !res.url) return setError(errorText(tt, res.error ?? "generic") ?? null);
+              setLink(res.url);
+              window.open(res.url, "_blank", "noopener");
+            })
+          }
+        >
+          {t.telegramConnect}
+        </button>
+      )}
       {link && !connected && (
-        <p className="mt-3 rounded-xl bg-cream px-3 py-2 text-sm">
-          Telegram should open now. Press <b>Start</b> in the chat with the bot. If it didn&apos;t open,{" "}
-          <a href={link} target="_blank" rel="noopener" className="font-medium underline">open this link</a>.
-          This page updates by itself once you&apos;re connected.
+        <p className="mt-2 rounded-xl bg-cream px-3 py-2">
+          {t.telegramOpen} <a href={link} target="_blank" rel="noopener" className="font-medium underline">{t.telegramOpenLink}</a>. {t.telegramWait}
         </p>
       )}
       {error && <p className="error">{error}</p>}
@@ -157,45 +143,28 @@ export function TelegramConnect({ available, connected: initial }: { available: 
   );
 }
 
-const LABELS: Record<string, string> = {
-  email: "📧 Email",
-  push: "🔔 Browser",
-  telegram: "✈️ Telegram",
-  sms: "💬 SMS",
-  call: "📞 Call",
-};
-
 export function TestReminder() {
+  const t = useT().settings;
   const [results, setResults] = useState<TestResult[] | null>(null);
   const [pending, start] = useTransition();
   return (
-    <div className="card space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-semibold">Try it</h2>
-          <p className="text-sm text-muted">Send a test reminder to every channel you&apos;ve turned on.</p>
-        </div>
-        <button
-          type="button"
-          className="btn-ghost"
-          disabled={pending}
-          onClick={() => start(async () => setResults((await sendTestReminder()).results))}
-        >
-          {pending ? "Sending…" : "Send me a test reminder"}
-        </button>
-      </div>
+    <div className="space-y-3 border-t border-line pt-6">
+      <button type="button" className="btn-ghost" disabled={pending} onClick={() => start(async () => setResults((await sendTestReminder()).results))}>
+        {pending ? t.trySending : t.trySend}
+      </button>
+      <p className="text-xs text-muted">{t.tryLead}</p>
       {results && (
         <ul className="space-y-1 text-sm" data-testid="test-results">
-          {results.length === 0 && <li className="text-muted">No channels are on yet. Turn one on above and save.</li>}
+          {results.length === 0 && <li className="text-muted">{t.tryNone}</li>}
           {results.map((r) => (
             <li key={r.channel}>
-              {LABELS[r.channel]}:{" "}
+              {t.channel[r.channel]}:{" "}
               {r.status === "sent" ? (
-                <span className="text-emerald-700">sent ✓</span>
+                <span className="text-emerald-700">{t.trySent}</span>
               ) : r.status === "logged" ? (
-                <span className="text-muted">provider not configured on this server (logged only)</span>
+                <span className="text-muted">{t.tryLogged}</span>
               ) : (
-                <span className="text-red-600">failed: {r.error}</span>
+                <span className="text-red-600">{t.tryFailed} {r.error}</span>
               )}
             </li>
           ))}

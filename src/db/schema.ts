@@ -13,6 +13,7 @@ export const users = sqliteTable("users", {
   passwordHash: text("password_hash").notNull(),
   phone: text("phone"), // E.164, e.g. +359888123456
   timezone: text("timezone").notNull().default("UTC"),
+  locale: text("locale", { enum: ["en", "bg"] }).notNull().default("en"),
   notifyEmail: integer("notify_email", { mode: "boolean" }).notNull().default(true),
   notifySms: integer("notify_sms", { mode: "boolean" }).notNull().default(true),
   // Phone call on the birthday itself

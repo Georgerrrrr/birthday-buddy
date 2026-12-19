@@ -39,7 +39,7 @@ export default defineConfig({
     launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : undefined,
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], timezoneId: "Europe/Sofia" }, testMatch: /app\.spec/ },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], timezoneId: "Europe/Sofia" }, testMatch: /(app|bulgarian)\.spec/ },
     { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /mobile\.spec/ },
   ],
   webServer: [

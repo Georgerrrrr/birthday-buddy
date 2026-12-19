@@ -14,7 +14,8 @@
     "push:keys": "tsx scripts/vapid-keys.ts",
     "telegram:setup": "node --env-file-if-exists=.env --import tsx scripts/telegram-setup.ts",
     "postbuild": "node scripts/postbuild.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "build:compat": "cross-env NEXT_COMPAT_BUILD=1 next build --webpack && node scripts/postbuild.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
@@ -33,11 +34,13 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
+    "@tailwindcss/postcss": "^4.3.3",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
+    "cross-env": "^10.1.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",

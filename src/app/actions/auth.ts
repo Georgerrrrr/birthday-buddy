@@ -7,6 +7,7 @@ import * as z from "zod";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { createSession, deleteSession } from "@/lib/session";
+import { getLocale } from "@/lib/i18n/server";
 import { LoginSchema, SignupSchema, type FormState } from "@/lib/validation";
 
 function validTimezone(tz: string | undefined) {
@@ -25,7 +26,7 @@ export async function signup(_: FormState, formData: FormData): Promise<FormStat
   const { name, email, password, phone, timezone } = parsed.data;
 
   const existing = await db.query.users.findFirst({ where: eq(users.email, email) });
-  if (existing) return { errors: { email: ["An account with this email already exists."] } };
+  if (existing) return { errors: { email: ["emailTaken"] } };
 
   const [user] = await db
     .insert(users)
@@ -36,6 +37,7 @@ export async function signup(_: FormState, formData: FormData): Promise<FormStat
       notifySms: Boolean(phone),
       passwordHash: await bcrypt.hash(password, 10),
       timezone: validTimezone(timezone),
+      locale: await getLocale(),
     })
     .returning({ id: users.id });
 
@@ -50,7 +52,7 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
 
   const user = await db.query.users.findFirst({ where: eq(users.email, email) });
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-    return { message: "Wrong email or password." };
+    return { message: "wrongLogin" };
   }
   await createSession(user.id);
   redirect("/dashboard");

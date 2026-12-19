@@ -11,30 +11,22 @@ import {
   type UpcomingBirthday,
 } from "./birthdays";
 import { deliver, userChannels } from "./notify";
+import { dicts } from "./i18n/dict";
 
 /** Reminders go out from this local hour onwards, so nobody is called at midnight. */
 const SEND_FROM_HOUR = Number(process.env.REMINDER_HOUR ?? 9);
 
-export function composeReminder(user: Pick<User, "name">, person: LovedOne, b: UpcomingBirthday) {
-  const turning = b.turning ? `, turning ${b.turning}` : "";
-  const when =
-    b.daysUntil === 0 ? "today" : b.daysUntil === 1 ? "tomorrow" : `in ${b.daysUntil} days`;
-  const subject =
-    b.daysUntil === 0
-      ? `🎉 It's ${person.name}'s birthday today!`
-      : `🎂 ${person.name}'s birthday is ${when}`;
-  const nudge =
-    b.daysUntil === 0
-      ? "Don't forget to call or send a message today."
-      : b.daysUntil <= 2
-        ? "Still need a gift? Open Birthday Buddy for quick ideas."
-        : "Plenty of time to plan something special. Open Birthday Buddy for gift and plan ideas.";
-  const text = `Hi ${user.name}! ${person.name}'s birthday is ${when}${turning}. ${nudge}`;
-  const spoken =
-    `Hello ${user.name}, this is Birthday Buddy. ` +
-    `A reminder that it is ${person.name}'s birthday ${when}${turning}. ` +
-    (b.daysUntil === 0 ? "Give them a call and make their day special!" : "Have a lovely day!");
-  return { subject, text, spoken };
+export function composeReminder(user: Pick<User, "name" | "locale">, person: LovedOne, b: UpcomingBirthday) {
+  const r = dicts[user.locale].reminder;
+  const when = r.when(b.daysUntil);
+  const turning = b.turning ? r.turning(b.turning) : "";
+  const subject = b.daysUntil === 0 ? r.subjectToday(person.name) : r.subject(person.name, when);
+  const nudge = b.daysUntil === 0 ? r.nudgeToday : b.daysUntil <= 2 ? r.nudgeSoon : r.nudgeLater;
+  return {
+    subject,
+    text: r.text(user.name, person.name, when, turning, nudge),
+    spoken: r.spoken(user.name, person.name, when, turning, b.daysUntil === 0),
+  };
 }
 
 export type RunResult = { sent: number; failed: number; skipped: number };

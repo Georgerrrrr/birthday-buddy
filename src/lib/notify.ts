@@ -5,6 +5,7 @@ import twilio from "twilio";
 import * as webpush from "web-push";
 import { db } from "@/db";
 import { pushSubscriptions, type User } from "@/db/schema";
+import { dicts } from "./i18n/dict";
 
 export type Channel = "email" | "push" | "telegram" | "sms" | "call";
 export type Message = { subject: string; text: string; spoken: string; url?: string };
@@ -71,7 +72,7 @@ export async function deliver(user: User, channel: Channel, msg: Message) {
         from: process.env.EMAIL_FROM ?? "Birthday Buddy <onboarding@resend.dev>",
         to: user.email,
         subject: msg.subject,
-        text: `${msg.text}\n\nOpen Birthday Buddy: ${link}`,
+        text: `${msg.text}\n\n${dicts[user.locale].reminder.open}: ${link}`,
       });
       if (error) throw new Error(`Email failed: ${error.message}`);
       return;
@@ -123,7 +124,7 @@ export async function deliver(user: User, channel: Channel, msg: Message) {
         await tw.calls.create({
           to: user.phone!,
           from,
-          twiml: `<Response><Pause length="1"/><Say>${say}</Say><Pause length="1"/><Say>${say}</Say></Response>`,
+          twiml: `<Response><Pause length="1"/><Say language="${user.locale === "bg" ? "bg-BG" : "en-US"}">${say}</Say><Pause length="1"/><Say language="${user.locale === "bg" ? "bg-BG" : "en-US"}">${say}</Say></Response>`,
         });
       }
       return;

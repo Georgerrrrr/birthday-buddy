@@ -7,12 +7,13 @@ import * as z from "zod";
 import { db } from "@/db";
 import { pushSubscriptions, users } from "@/db/schema";
 import { requireUser } from "@/lib/dal";
+import { dicts } from "@/lib/i18n/dict";
 import { deliver, providers, userChannels, type Channel } from "@/lib/notify";
 
 export async function startTelegramLink(): Promise<{ url?: string; error?: string }> {
   const user = await requireUser();
   const bot = process.env.TELEGRAM_BOT_USERNAME;
-  if (!providers().telegram || !bot) return { error: "Telegram isn't set up on this server yet." };
+  if (!providers().telegram || !bot) return { error: "telegramNotSetUp" };
   const code = randomBytes(18).toString("base64url");
   await db.update(users).set({ telegramLinkCode: code }).where(eq(users.id, user.id));
   return { url: `https://t.me/${bot.replace(/^@/, "")}?start=${code}` };
@@ -37,7 +38,7 @@ const SubscriptionSchema = z.object({
 export async function savePushSubscription(sub: unknown) {
   const user = await requireUser();
   const parsed = SubscriptionSchema.safeParse(sub);
-  if (!parsed.success) return { error: "Invalid subscription." };
+  if (!parsed.success) return { error: "generic" };
   const { endpoint, keys } = parsed.data;
   await db
     .insert(pushSubscriptions)
@@ -67,10 +68,11 @@ export async function sendTestReminder(): Promise<{ results: TestResult[] }> {
   const results: TestResult[] = [];
   for (const channel of channels) {
     try {
+      const t = dicts[user.locale];
       await deliver(user, channel, {
-        subject: "🎂 Test reminder from Birthday Buddy",
-        text: `Hi ${user.name}! This is a test. Real reminders will look like this.`,
-        spoken: `Hello ${user.name}, this is a test call from Birthday Buddy. Your reminders are working.`,
+        subject: t.reminder.testSubject,
+        text: t.reminder.testText(user.name),
+        spoken: t.reminder.testSpoken(user.name),
       });
       results.push({ channel, status: configured[channel] ? "sent" : "logged" });
     } catch (err) {

@@ -32,16 +32,17 @@ export async function generateIdeas(
   person: LovedOne,
   fromName: string,
   extra: string,
+  locale: "en" | "bg" = "en",
 ): Promise<Ideas> {
   const next = nextBirthday(person, todayIn("UTC"));
   const builtin = () => ({
-    ...builtinIdeas({ ...person, notes: `${person.notes} ${extra}`, turning: next.turning }),
+    ...builtinIdeas({ ...person, notes: `${person.notes} ${extra}`, turning: next.turning }, locale),
     source: "builtin" as const,
   });
   // AI is optional: without a key (or if the call fails) use the built-in ideas.
   if (!process.env.ANTHROPIC_API_KEY) return builtin();
   try {
-    return { ...(await aiIdeas(person, fromName, extra, next)), source: "ai" };
+    return { ...(await aiIdeas(person, fromName, extra, next, locale)), source: "ai" };
   } catch (err) {
     console.error("AI ideas failed, using built-in ideas", err);
     return builtin();
@@ -53,6 +54,7 @@ async function aiIdeas(
   fromName: string,
   extra: string,
   next: ReturnType<typeof nextBirthday>,
+  locale: "en" | "bg",
 ) {
   client ??= new Anthropic();
 
@@ -77,7 +79,7 @@ async function aiIdeas(
     system:
       "You help people make their loved ones' birthdays special. Give specific, personal, practical ideas " +
       "based on what you're told about the person; avoid generic suggestions. Keep each item to one or two sentences. " +
-      "Price ranges should be short, like \"$20-40\". Reply in the language the description and interests are written in (English if unclear).",
+      `Price ranges should be short, like "€20-40". Reply in ${locale === "bg" ? "Bulgarian" : "the language the description and interests are written in (English if unclear)"}.`,
     messages: [
       {
         role: "user",

@@ -4,7 +4,7 @@ test("phone: install button and app-style bottom navigation", async ({ page }) =
   await page.goto("/");
   await expect(page.getByRole("button", { name: /Get the app on your phone/ })).toBeVisible();
   await page.getByRole("button", { name: /Get the app on your phone/ }).click();
-  await expect(page.getByRole("dialog", { name: "Install Birthday Buddy" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Add Birthday Buddy to your home screen" })).toBeVisible();
   await page.getByRole("button", { name: "Got it" }).click();
 
   await page.goto("/signup");
