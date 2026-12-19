@@ -87,23 +87,32 @@ export async function deliver(user: User, channel: Channel, msg: Message) {
 
   switch (channel) {
     case "email": {
-      const text = `${msg.text}\n\n${dicts[user.locale].reminder.open}: ${link}`;
+      const mail = composeEmail(user, msg, link);
       if (smtpConfigured()) {
         // Gmail only sends "from" the account itself, so default to it.
+        const from = process.env.EMAIL_FROM?.includes(process.env.SMTP_USER!)
+          ? process.env.EMAIL_FROM
+          : `Birthday Buddy <${process.env.SMTP_USER}>`;
         await smtp().sendMail({
-          from: process.env.EMAIL_FROM?.includes(process.env.SMTP_USER!) ? process.env.EMAIL_FROM : `Birthday Buddy <${process.env.SMTP_USER}>`,
+          from,
+          replyTo: process.env.SMTP_USER,
           to: user.email,
           subject: msg.subject,
-          text,
+          text: mail.text,
+          html: mail.html,
+          headers: mail.headers(process.env.SMTP_USER!),
         });
         return;
       }
       resend ??= new Resend(process.env.RESEND_API_KEY);
+      const from = process.env.EMAIL_FROM ?? "Birthday Buddy <onboarding@resend.dev>";
       const { error } = await resend.emails.send({
-        from: process.env.EMAIL_FROM ?? "Birthday Buddy <onboarding@resend.dev>",
+        from,
         to: user.email,
         subject: msg.subject,
-        text,
+        text: mail.text,
+        html: mail.html,
+        headers: mail.headers(from.match(/<([^>]+)>/)?.[1] ?? from),
       });
       if (error) throw new Error(`Email failed: ${error.message}`);
       return;
@@ -161,4 +170,40 @@ export async function deliver(user: User, channel: Channel, msg: Message) {
       return;
     }
   }
+}
+
+/** Temporary or local addresses look suspicious to spam filters, so emails leave them out. */
+export function isTemporaryUrl(url: string) {
+  try {
+    const host = new URL(url).hostname;
+    return /(^|\.)(trycloudflare\.com|ngrok(-free)?\.(app|io|dev)|loca\.lt)$/.test(host) || host === "localhost" || /^(127\.|10\.|192\.168\.)/.test(host);
+  } catch {
+    return true;
+  }
+}
+
+function escapeHtml(s: string) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+/** A plain, personal-looking email: text + simple HTML, a reason footer and unsubscribe headers. */
+export function composeEmail(user: Pick<User, "locale">, msg: Message, link: string) {
+  const r = dicts[user.locale].reminder;
+  const settingsUrl = new URL("/settings", link).toString();
+  const showLinks = !isTemporaryUrl(link);
+  const textParts = [msg.text, showLinks ? `${r.open}: ${link}` : r.emailOpenApp, "--", r.emailFooter];
+  if (showLinks) textParts.push(settingsUrl);
+  const text = textParts.join("\n\n");
+  const para = (t: string) => `<p style="margin:0 0 16px">${escapeHtml(t).replace(/\n/g, "<br>")}</p>`;
+  const html = `<!doctype html><html lang="${user.locale}"><body style="margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#111">
+${para(msg.text)}
+${showLinks ? `<p style="margin:0 0 24px"><a href="${escapeHtml(link)}" style="color:#111">${escapeHtml(r.open)}</a></p>` : para(r.emailOpenApp)}
+<p style="margin:24px 0 0;font-size:13px;color:#666">${escapeHtml(r.emailFooter)}${showLinks ? ` <a href="${escapeHtml(settingsUrl)}" style="color:#666">${escapeHtml(settingsUrl)}</a>` : ""}</p>
+</body></html>`;
+  const headers = (sender: string): Record<string, string> => {
+    const unsubscribe = [`<mailto:${sender}?subject=unsubscribe>`];
+    if (showLinks) unsubscribe.unshift(`<${settingsUrl}>`);
+    return { "List-Unsubscribe": unsubscribe.join(", ") };
+  };
+  return { text, html, headers };
 }

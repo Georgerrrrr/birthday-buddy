@@ -161,6 +161,9 @@ test.describe("signed in", () => {
     expect(mail?.headers.to).toBe(user.email);
     expect(mail?.headers.from).toBe("birthdaybuddy.test@gmail.com");
     expect(mail?.body).toContain("This is a test");
+    expect(mail?.body).toContain("turned on email reminders");
+    expect(mail?.body).toContain("List-Unsubscribe");
+    expect(mail?.body).toContain("text/html");
     expect(calls.some((c) => c.url.includes("/sendMessage") && c.body.includes("Test reminder"))).toBeTruthy();
   });
 
