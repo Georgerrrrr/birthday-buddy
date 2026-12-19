@@ -11,7 +11,7 @@ export default async function CalendarPage() {
   const months = monthNames(locale);
   const today = todayIn(user.timezone);
   const people = (await listLovedOnes(user.id))
-    .map((p) => ({ ...p, daysUntil: nextBirthday(p, today).daysUntil }))
+    .map((p) => { const n = nextBirthday(p, today); return { ...p, daysUntil: n.daysUntil, turning: n.turning }; })
     .sort((a, b) => a.daysUntil - b.daysUntil);
   // Group by month, starting from this month.
   const groups: { month: number; people: typeof people }[] = [];

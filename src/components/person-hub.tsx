@@ -39,7 +39,7 @@ export function PrepChecklist({ personId, year, daysUntil }: { personId: number;
     <section id="prep" className="card scroll-mt-24">
       <h2 className={h2}>{t.hub.prep}</h2>
       <p className="mt-1 text-sm text-muted">{t.hub.prepLead}</p>
-      <ol className="mt-4 space-y-2">
+      <ol className="mt-3 space-y-1">
         {t.hub.tasks.map(([d, title, text]) => {
           const checked = done.includes(d);
           const isNow = d === nowStep && !checked;
@@ -50,7 +50,7 @@ export function PrepChecklist({ personId, year, daysUntil }: { personId: number;
                 role="checkbox"
                 aria-checked={checked}
                 onClick={() => toggle(d)}
-                className={`flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition ${isNow ? "border-accent bg-soft/60" : "border-line"} ${checked ? "opacity-60" : ""}`}
+                className={`flex w-full items-start gap-3 rounded-2xl p-3 text-left transition ${isNow ? "bg-soft" : ""} ${checked ? "opacity-55" : ""}`}
               >
                 <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${checked ? "border-accent bg-accent text-on-accent" : "border-line"}`}>
                   {checked && <Check size={14} strokeWidth={3} aria-hidden />}
@@ -60,7 +60,7 @@ export function PrepChecklist({ personId, year, daysUntil }: { personId: number;
                     <span className={`font-extrabold ${checked ? "line-through" : ""}`}>{title}</span>
                     {isNow && <span className="pill bg-accent text-on-accent">{t.hub.now}</span>}
                   </span>
-                  <span className="mt-0.5 block text-sm text-muted">{text}</span>
+                  {isNow && <span className="mt-0.5 block text-sm text-muted">{text}</span>}
                 </span>
                 <span className="shrink-0 text-xs font-bold text-muted">{t.hub.by(d)}</span>
               </button>
@@ -76,36 +76,43 @@ function ShareRow({ text }: { text: string }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const enc = encodeURIComponent(text);
-  const btn = "btn min-h-10 border border-line bg-surface px-3.5 py-2 text-xs text-ink hover:border-accent";
+  const icon = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-accent";
   return (
-    <div className="mt-3 flex flex-wrap gap-2">
+    <div className="mt-3 flex items-center gap-2">
+      <a
+        className="btn min-h-11 flex-1 px-4 text-sm text-white"
+        style={{ background: "#25D366" }}
+        href={`https://wa.me/?text=${enc}`}
+        target="_blank"
+        rel="noopener"
+      >
+        <MessageCircle size={17} aria-hidden />WhatsApp
+      </a>
       <button
         type="button"
-        className={btn}
+        className={icon}
+        aria-label={copied ? t.hub.copied : t.hub.copy}
+        title={t.hub.copy}
         onClick={() => {
           navigator.clipboard?.writeText(text);
           setCopied(true);
           setTimeout(() => setCopied(false), 1500);
         }}
       >
-        {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
-        {copied ? t.hub.copied : t.hub.copy}
+        {copied ? <Check size={17} aria-hidden /> : <Copy size={17} aria-hidden />}
       </button>
-      <a className={`${btn} border-transparent bg-[#25D366] text-white hover:border-transparent`} href={`https://wa.me/?text=${enc}`} target="_blank" rel="noopener">
-        <MessageCircle size={15} aria-hidden />WhatsApp
+      <a className={icon} href={`viber://forward?text=${enc}`} aria-label="Viber" title="Viber">
+        <Send size={17} aria-hidden />
       </a>
-      <a className={`${btn} border-transparent bg-[#7360F2] text-white hover:border-transparent`} href={`viber://forward?text=${enc}`}>
-        <Send size={15} aria-hidden />Viber
-      </a>
-      <a className={btn} href={`sms:?&body=${enc}`}>
-        <Smartphone size={15} aria-hidden />SMS
+      <a className={icon} href={`sms:?&body=${enc}`} aria-label="SMS" title="SMS">
+        <Smartphone size={17} aria-hidden />
       </a>
     </div>
   );
 }
 
 /** Gifts, ideas for the day and wishes, all visible straight away. */
-export function IdeasHub({ personId, name, initial }: { personId: number; name: string; initial: IdeasWithLinks }) {
+export function IdeasHub({ personId, name, initial, show }: { personId: number; name: string; initial: IdeasWithLinks; show: "gifts" | "wishes" }) {
   const t = useT();
   const [ideas, setIdeas] = useState(initial);
   const [extra, setExtra] = useState("");
@@ -116,6 +123,21 @@ export function IdeasHub({ personId, name, initial }: { personId: number; name: 
       if (r.ideas) setIdeas(r.ideas);
     });
 
+  if (show === "wishes")
+    return (
+      <section id="wishes" className="card scroll-mt-24">
+        <h2 className={h2}>{t.hub.wishes}</h2>
+        <ul className="mt-4 space-y-3">
+          {ideas.wishes.map((w) => (
+            <li key={w.text} className="rounded-2xl bg-soft/50 p-4">
+              <p className="leading-relaxed whitespace-pre-line">{w.text}</p>
+              <ShareRow text={w.text} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+
   return (
     <>
       <section id="gifts" className="card scroll-mt-24">
@@ -123,25 +145,25 @@ export function IdeasHub({ personId, name, initial }: { personId: number; name: 
         <p className="mt-1 text-sm text-muted">{t.hub.giftsLead(name)}</p>
         <ul className={`mt-4 space-y-3 ${pending ? "opacity-50" : ""}`}>
           {ideas.gifts.map((g) => (
-            <li key={g.title} className="rounded-2xl border border-line p-4">
+            <li key={g.title} className="rounded-2xl bg-soft/50 p-4">
               <div className="flex items-start justify-between gap-3">
                 <p className="font-extrabold">{g.title}</p>
                 <span className="pill shrink-0">{g.priceRange}</span>
               </div>
               <p className="mt-1 text-sm text-muted">{g.why}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {g.links.map((l, i) => (
-                  <a
-                    key={l.label}
-                    href={l.url}
-                    target="_blank"
-                    rel="sponsored noopener"
-                    className={i === 0 ? "btn-primary min-h-10 px-4 py-2 text-xs" : "btn-ghost min-h-10 px-4 py-2 text-xs"}
-                  >
-                    <ExternalLink size={14} aria-hidden />
-                    {i === 0 ? `${t.hub.shop} · ${l.label}` : `${t.hub.search} · ${l.label}`}
-                  </a>
-                ))}
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                {g.links.map((l, i) =>
+                  i === 0 ? (
+                    <a key={l.label} href={l.url} target="_blank" rel="sponsored noopener" className="btn-primary min-h-10 px-4 py-2 text-sm">
+                      <ExternalLink size={15} aria-hidden />
+                      {`${t.hub.shop} · ${l.label}`}
+                    </a>
+                  ) : (
+                    <a key={l.label} href={l.url} target="_blank" rel="sponsored noopener" className="text-sm font-bold text-muted underline-offset-2 hover:underline">
+                      {`${t.hub.search} · ${l.label}`}
+                    </a>
+                  ),
+                )}
               </div>
             </li>
           ))}
@@ -155,32 +177,7 @@ export function IdeasHub({ personId, name, initial }: { personId: number; name: 
         </div>
       </section>
 
-      {ideas.plan.length > 0 && (
-        <section className="card">
-          <h2 className={h2}>{t.hub.plan}</h2>
-          <ul className="mt-4 space-y-3">
-            {ideas.plan.map((p) => (
-              <li key={p.title} className="rounded-2xl bg-soft/50 p-4">
-                <p className="font-extrabold">{p.title}</p>
-                <p className="mt-1 text-sm text-muted">{p.details}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
-      <section id="wishes" className="card scroll-mt-24">
-        <h2 className={h2}>{t.hub.wishes}</h2>
-        <ul className="mt-4 space-y-3">
-          {ideas.wishes.map((w) => (
-            <li key={w.text} className="rounded-2xl border border-line p-4">
-              <span className="text-xs font-extrabold tracking-wider text-accent uppercase">{w.tone}</span>
-              <p className="mt-1.5 leading-relaxed whitespace-pre-line">{w.text}</p>
-              <ShareRow text={w.text} />
-            </li>
-          ))}
-        </ul>
-      </section>
     </>
   );
 }
@@ -270,6 +267,66 @@ export function RemindCard({ personId, name, initial }: { personId: number; name
           </span>
         )}
       </div>
+    </section>
+  );
+}
+
+/** Calm tabs: one thing at a time. Opens the tab named in the link (#gifts, #wishes…). */
+export function PersonTabs({ panels }: { panels: { id: string; label: string; content: React.ReactNode }[] }) {
+  const ids = panels.map((p) => p.id);
+  const hash = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("hashchange", cb);
+      return () => window.removeEventListener("hashchange", cb);
+    },
+    () => window.location.hash.slice(1),
+    () => "",
+  );
+  const [picked, setPicked] = useState<string | null>(null);
+  const active = picked ?? (ids.includes(hash) ? hash : ids[0]);
+  return (
+    <div>
+      <div role="tablist" className="grid grid-cols-4 gap-1 rounded-full bg-surface p-1 shadow-sm">
+        {panels.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            role="tab"
+            id={`tab-${p.id}`}
+            aria-selected={active === p.id}
+            aria-controls={`panel-${p.id}`}
+            onClick={() => {
+              setPicked(p.id);
+              history.replaceState(null, "", `#${p.id}`);
+            }}
+            className={`min-h-11 truncate rounded-full px-1 text-[13px] font-extrabold transition sm:text-sm ${active === p.id ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      {panels.map((p) => (
+        <div key={p.id} role="tabpanel" id={`panel-${p.id}`} aria-labelledby={`tab-${p.id}`} hidden={active !== p.id} className="mt-3 space-y-5">
+          {p.content}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function PlanCard({ plan, title }: { plan: { title: string; details: string }[]; title: string }) {
+  if (!plan.length) return null;
+  return (
+    <section className="card">
+      <h2 className={h2}>{title}</h2>
+      <ul className="mt-3 space-y-2">
+        {plan.map((p) => (
+          <li key={p.title} className="rounded-2xl bg-soft/50 p-4">
+            <p className="font-extrabold">{p.title}</p>
+            <p className="mt-1 text-sm text-muted">{p.details}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

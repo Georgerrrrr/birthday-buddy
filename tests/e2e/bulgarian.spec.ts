@@ -28,10 +28,11 @@ test("whole site in Bulgarian: switch, sign up, add, ideas", async ({ page }) =>
   await expect(page.getByRole("heading", { name: /Добро утро|Добър ден|Добър вечер|Лека нощ/ })).toBeVisible();
   await expect(page.locator("main ul").getByText("3 дни", { exact: true })).toBeVisible();
 
-  await page.getByRole("link", { name: /Мама/ }).click();
+  await page.locator("main ul").getByRole("link", { name: /Мама/ }).click();
   await expect(page.getByText(/до рождения ден на Мама|до рожденния ден на Мама/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Копирай" }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Идеи за подарък" })).toBeVisible();
+  await page.getByRole("tab", { name: "Пожелания" }).click();
+  await expect(page.getByRole("button", { name: "Копирай" }).first()).toBeVisible();
   await expect(page.getByText(/Честит рожден ден, Мама!/).first()).toBeVisible();
 
   await page.goto("/settings");

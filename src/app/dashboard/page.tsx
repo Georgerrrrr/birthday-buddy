@@ -1,4 +1,4 @@
-import { Cake, Gift, MessageCircleHeart } from "lucide-react";
+import { Cake, ChevronRight, Gift, MessageCircleHeart } from "lucide-react";
 import Link from "next/link";
 import { Confetti } from "@/components/confetti";
 import { Avatar, PersonRow } from "@/components/people-ui";
@@ -48,22 +48,31 @@ export default async function Home({ searchParams }: PageProps<"/dashboard">) {
         </div>
       ) : (
         <>
-          <section className="mt-6 rounded-card bg-hero p-5 text-on-hero shadow-lg sm:p-6" aria-label={t.ui.nextBirthday}>
-            <p className="text-sm font-extrabold tracking-wider uppercase opacity-90">{t.ui.nextBirthday}</p>
+          <section className="relative mt-6 rounded-card bg-hero p-5 text-on-hero shadow-lg transition active:scale-[0.99] sm:p-6" aria-label={t.ui.nextBirthday}>
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-sm font-extrabold tracking-wider uppercase opacity-90">{t.ui.nextBirthday}</p>
+              <ChevronRight size={22} className="shrink-0 opacity-80" aria-hidden />
+            </div>
             <div className="mt-3 flex items-center gap-4">
-              <div className="leading-none">
-                <span className="text-[64px] font-extrabold tracking-tight">{first.next.daysUntil === 0 ? <Cake size={60} strokeWidth={2.2} aria-hidden /> : first.next.daysUntil}</span>
-                <p className="mt-1 text-sm font-extrabold uppercase">{first.next.daysUntil === 0 ? t.ui.today : first.next.daysUntil === 1 ? t.ui.day : t.ui.days}</p>
-              </div>
-              <div className="ml-auto flex min-w-0 items-center gap-3 text-right">
-                <div className="min-w-0">
-                  <p className="truncate text-lg font-extrabold">{first.next.turning ? t.ui.turns(first.name, first.next.turning) : t.ui.birthdayOf(first.name)}</p>
-                  <p className="text-sm opacity-90">{longDate(locale, first.next.date)}</p>
-                </div>
-                <Avatar name={first.name} id={first.id} size={56} />
+              <Avatar name={first.name} id={first.id} size={64} />
+              <div className="min-w-0">
+                {/* The whole card opens the person; the buttons below stay their own links. */}
+                <Link href={`/people/${first.id}`} className="text-2xl leading-tight font-extrabold break-words after:absolute after:inset-0 after:rounded-card after:content-['']">
+                  {first.name}
+                </Link>
+                <p className="mt-0.5 text-base font-semibold opacity-90">{longDate(locale, first.next.date)}</p>
               </div>
             </div>
-            <div className="mt-5 grid grid-cols-2 gap-2.5">
+            <div className="mt-4 flex items-end gap-3">
+              <span className="text-[64px] leading-none font-extrabold tracking-tight">
+                {first.next.daysUntil === 0 ? <Cake size={60} strokeWidth={2.2} aria-hidden /> : first.next.daysUntil}
+              </span>
+              <span className="pb-1.5 text-lg leading-tight font-extrabold">
+                {first.next.daysUntil === 0 ? t.ui.today : first.next.daysUntil === 1 ? t.ui.day : t.ui.days}
+                {first.next.turning ? <span className="block text-base font-bold opacity-90">{t.dash.turns(first.next.turning)}</span> : null}
+              </span>
+            </div>
+            <div className="relative z-10 mt-5 grid grid-cols-2 gap-2.5">
               <Link href={`/people/${first.id}#gifts`} className="btn bg-hero-b1 py-3 text-on-hero-b1 hover:brightness-105"><Gift size={18} aria-hidden />{t.ui.gift}</Link>
               <Link href={`/people/${first.id}#wishes`} className="btn bg-hero-b2 py-3 text-on-hero-b2 hover:brightness-105"><MessageCircleHeart size={18} aria-hidden />{t.ui.wish}</Link>
             </div>
@@ -75,7 +84,7 @@ export default async function Home({ searchParams }: PageProps<"/dashboard">) {
           </div>
           <ul className="card mt-3 divide-y divide-line overflow-hidden p-0 sm:p-0">
             {people.slice(0, 6).map((p) => (
-              <PersonRow key={p.id} p={{ ...p, daysUntil: p.next.daysUntil }} t={t} locale={locale} />
+              <PersonRow key={p.id} p={{ ...p, daysUntil: p.next.daysUntil, turning: p.next.turning }} t={t} locale={locale} />
             ))}
           </ul>
         </>

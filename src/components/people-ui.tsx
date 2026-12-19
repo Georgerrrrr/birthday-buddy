@@ -29,7 +29,7 @@ export function shortDate(locale: string, month: number, day: number) {
   );
 }
 
-export type Row = { id: number; name: string; relationship: string; birthMonth: number; birthDay: number; daysUntil: number };
+export type Row = { id: number; name: string; relationship: string; birthMonth: number; birthDay: number; daysUntil: number; turning?: number | null };
 
 export function PersonRow({ p, t, locale }: { p: Row; t: Dict; locale: string }) {
   return (
@@ -38,7 +38,11 @@ export function PersonRow({ p, t, locale }: { p: Row; t: Dict; locale: string })
         <Avatar name={p.name} id={p.id} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-extrabold">{p.name}</p>
-          <p className="truncate text-sm text-muted">{[p.relationship, shortDate(locale, p.birthMonth, p.birthDay)].filter(Boolean).join(" · ")}</p>
+          <p className="text-sm text-muted">
+            {shortDate(locale, p.birthMonth, p.birthDay)}
+            {p.turning ? <> · <span className="font-bold text-ink">{t.dash.turns(p.turning)}</span></> : null}
+          </p>
+          {p.relationship && p.relationship.toLowerCase() !== p.name.toLowerCase() && <p className="truncate text-xs text-muted">{p.relationship}</p>}
         </div>
         <DaysPill t={t} days={p.daysUntil} />
       </Link>

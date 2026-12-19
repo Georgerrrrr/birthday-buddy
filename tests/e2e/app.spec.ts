@@ -58,7 +58,8 @@ test.describe("signed in", () => {
     await page.goto("/dashboard");
     const names = await page.locator("main ul li a p.font-extrabold").allTextContents();
     expect(names).toEqual(["Mom", "Alex", "Grandpa"]);
-    await expect(page.getByLabel("Next birthday")).toContainText("Mom turns 60");
+    await expect(page.getByLabel("Next birthday")).toContainText("turns 60");
+    await expect(page.locator("main ul")).toContainText("turns 60");
     await expect(page.locator("main ul").getByText("1 day", { exact: true })).toBeVisible();
     await expect(page.locator("main ul").getByText("7 days", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "See all" }).click();
@@ -96,12 +97,15 @@ test.describe("signed in", () => {
     await expect(page.locator("text=/garden|seed|botanical|cook|apron|cookbook/i").first()).toBeVisible();
     const shop = page.locator("#gifts a[href*='amazon.'], #gifts a[href*='google.']").first();
     await expect(shop).toHaveAttribute("target", "_blank");
-    await expect(page.getByText(/Happy birthday, Mom!/).first()).toBeVisible();
-    await expect(page.locator("#wishes a[href^='https://wa.me/']").first()).toBeVisible();
     await page.getByRole("button", { name: "More ideas" }).click();
     await expect(page.getByRole("heading", { name: "Gift ideas" })).toBeVisible();
+    await page.getByRole("tab", { name: "Wishes" }).click();
+    await expect(page.getByText(/Happy birthday, Mom!/).first()).toBeVisible();
+    await expect(page.locator("#wishes a[href^='https://wa.me/']").first()).toBeVisible();
 
     // Prep ticks stay after reload.
+    await page.getByRole("tab", { name: "Get ready" }).click();
+    await expect(page).toHaveURL(/#prep$/);
     const step = page.locator("#prep").getByRole("checkbox").first();
     await step.click();
     await expect(step).toBeChecked();
@@ -112,12 +116,19 @@ test.describe("signed in", () => {
     await page.goto("/dashboard");
     await page.getByRole("link", { name: "Wish", exact: true }).click();
     await expect(page).toHaveURL(/#wishes$/);
+    await expect(page.getByRole("tab", { name: "Wishes" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#wishes a[href^='https://wa.me/']").first()).toBeVisible();
+    // The whole "next birthday" card opens the person.
+    await page.goto("/dashboard");
+    await page.getByRole("region", { name: "Next birthday" }).click({ position: { x: 30, y: 30 } });
+    await expect(page).toHaveURL(/\/people\/\d+$/);
   });
 
   test("per-person reminders, about, and edit only name and date", async ({ page }) => {
     await page.goto("/dashboard");
     await page.getByRole("link", { name: /Grandpa/ }).click();
     await page.waitForLoadState("networkidle");
+    await page.getByRole("tab", { name: "Settings" }).click();
     const remind = page.locator("#remind");
     for (const label of ["1 week before", "1 day before", "On the day"]) {
       const chip = remind.getByRole("button", { name: label });
@@ -134,6 +145,7 @@ test.describe("signed in", () => {
     await about.getByRole("button", { name: "Save" }).click();
     await expect(about.getByText("Saved.")).toBeVisible();
     await page.reload();
+    await expect(page.getByRole("tab", { name: "Settings" })).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("#about-notes")).toHaveValue("Plays chess every Sunday.");
     await expect(page.locator("#remind").getByRole("button", { name: "1 month before" })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#remind").getByRole("button", { name: "1 week before" })).toHaveAttribute("aria-pressed", "false");

@@ -114,11 +114,11 @@ const en = {
     now: "Now",
     by: (d: number): string => (d === 0 ? "On the day" : d === 1 ? "1 day before" : `${d} days before`),
     tasks: [
-      [21, "Think about a gift", "Look at the ideas below and pick one you like."],
+      [21, "Think about a gift", "Look at the ideas in Gifts and pick one you like."],
       [10, "Order the gift", "Delivery usually takes 2–3 days, so don't leave it late."],
       [7, "Plan the day", "Book a table or tickets, or tell the others if you're planning a surprise."],
       [2, "Wrap it and write a card", "A few personal words mean more than the gift."],
-      [0, "Call or write in the morning", "Send the wish below, or make it your own."],
+      [0, "Call or write in the morning", "Send one from Wishes, or make it your own."],
     ] as [number, string, string][],
     gifts: "Gift ideas",
     giftsLead: (n: string) => `Picked for ${n} from their interests and description.`,
@@ -139,6 +139,7 @@ const en = {
     details: "Edit details",
     about: "About {name}",
     remindShort: "Reminders",
+    tabs: { gifts: "Gifts", wishes: "Wishes", prep: "Get ready", settings: "Settings" },
     aboutLead: "The more we know, the better the gift ideas and wishes.",
   },
   dash: {
@@ -416,11 +417,11 @@ const bg: Dict = {
     now: "Сега",
     by: (d) => (d === 0 ? "В деня" : d === 1 ? "1 ден преди" : `${d} дни преди`),
     tasks: [
-      [21, "Помисли за подарък", "Разгледай идеите отдолу и избери нещо, което ти харесва."],
+      [21, "Помисли за подарък", "Разгледай идеите в „Подаръци“ и избери нещо, което ти харесва."],
       [10, "Поръчай подаръка", "Доставката обикновено е 2–3 дни, не го оставяй за последния момент."],
       [7, "Планирай деня", "Запази маса или билети, или кажи на другите, ако готвиш изненада."],
       [2, "Опаковай и напиши картичка", "Няколко лични думи значат повече от подаръка."],
-      [0, "Обади се или пиши сутринта", "Изпрати пожеланието отдолу или го направи свое."],
+      [0, "Обади се или пиши сутринта", "Изпрати някое от „Пожелания“ или го направи свое."],
     ],
     gifts: "Идеи за подарък",
     giftsLead: (n) => `Подбрани за ${n} според интересите и описанието.`,
@@ -441,6 +442,7 @@ const bg: Dict = {
     details: "Редактирай данните",
     about: "За {name}",
     remindShort: "Напомняния",
+    tabs: { gifts: "Подаръци", wishes: "Пожелания", prep: "Подготовка", settings: "Настройки" },
     aboutLead: "Колкото повече знаем, толкова по-точни са идеите и пожеланията.",
   },
   dash: {
