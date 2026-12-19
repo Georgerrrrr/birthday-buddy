@@ -50,6 +50,8 @@ export async function savePushSubscription(sub: unknown) {
       target: pushSubscriptions.endpoint,
       set: { userId: user.id, p256dh: keys.p256dh, auth: keys.auth },
     });
+  // Turning notifications on for a device means they want them.
+  if (!user.notifyPush) await db.update(users).set({ notifyPush: true }).where(eq(users.id, user.id));
   revalidatePath("/settings");
   return { ok: true };
 }

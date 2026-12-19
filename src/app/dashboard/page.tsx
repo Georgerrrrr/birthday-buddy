@@ -1,6 +1,8 @@
 import { Cake, ChevronRight, Gift, MessageCircleHeart } from "lucide-react";
 import Link from "next/link";
 import { Confetti } from "@/components/confetti";
+import { FirstReminderPrompt } from "@/components/first-reminder";
+import { providers } from "@/lib/notify";
 import { Avatar, PersonRow } from "@/components/people-ui";
 import { hourIn, nextBirthday, todayIn } from "@/lib/birthdays";
 import { listLovedOnes, requireUser } from "@/lib/dal";
@@ -22,6 +24,7 @@ export default async function Home({ searchParams }: PageProps<"/dashboard">) {
     .map((p) => ({ ...p, next: nextBirthday(p, today) }))
     .sort((a, b) => a.next.daysUntil - b.next.daysUntil);
   const first = people[0];
+  const vapidKey = providers().push ? (process.env.VAPID_PUBLIC_KEY ?? null) : null;
   const newcomer = typeof added === "string" ? people.filter((p) => p.name === added).sort((a, b) => b.id - a.id)[0] : undefined;
   const inMonth = people.filter((p) => p.next.daysUntil <= 31).length;
 
@@ -31,6 +34,9 @@ export default async function Home({ searchParams }: PageProps<"/dashboard">) {
       {newcomer && (
         <>
           <Confetti />
+          {people.length === 1 && (
+            <FirstReminderPrompt name={newcomer.name} email={user.email} vapidKey={vapidKey} />
+          )}
           <Link href={`/people/${newcomer.id}`} className="animate-sheet mb-5 block rounded-card bg-soft px-5 py-4 text-on-soft" role="status">
             <span className="block text-lg font-extrabold">{t.ui.celebrate(newcomer.name, newcomer.next.daysUntil)}</span>
             <span className="mt-0.5 block text-sm font-semibold opacity-80">{t.ui.celebrateLead}</span>
@@ -41,11 +47,14 @@ export default async function Home({ searchParams }: PageProps<"/dashboard">) {
       <p className="mt-1 text-muted">{t.ui.monthCount(inMonth)}</p>
 
       {!first ? (
-        <div className="card mt-6 text-center">
-          <p className="text-lg font-extrabold">{t.dash.emptyTitle}</p>
-          <p className="mt-1 text-sm text-muted">{t.dash.emptyText}</p>
-          <Link href="/people/new" className="btn-primary mt-5">{t.dash.emptyCta}</Link>
-        </div>
+        <>
+          <FirstReminderPrompt demo name={t.ui.first.demoName} email={user.email} vapidKey={vapidKey} />
+          <div className="card mt-5 text-center">
+            <p className="text-lg font-extrabold">{t.dash.emptyTitle}</p>
+            <p className="mt-1 text-sm text-muted">{t.dash.emptyText}</p>
+            <Link href="/people/new" className="btn-primary mt-5">{t.dash.emptyCta}</Link>
+          </div>
+        </>
       ) : (
         <>
           <section className="relative mt-6 rounded-card bg-hero p-5 text-on-hero shadow-lg transition active:scale-[0.99] sm:p-6" aria-label={t.ui.nextBirthday}>

@@ -15,6 +15,17 @@ test("whole site in Bulgarian: switch, sign up, add, ideas", async ({ page }) =>
   await page.getByRole("button", { name: "Създай профил" }).click();
   await expect(page.getByText("Все още няма рождени дни")).toBeVisible();
 
+  // Demo before any birthday: a sample reminder about Мама, right away.
+  await resetMock();
+  await page.getByRole("button", { name: "Изпрати ми демо" }).click();
+  const demo = page.getByRole("dialog", { name: /как ще ти напомним за Мама/ });
+  await demo.getByRole("button", { name: "Да, покажи ми" }).click();
+  await expect(demo.getByTestId("first-results")).toContainText("По имейл: изпратено на");
+  const demoMail = (await mockCalls()).find((c) => c.url === "/smtp");
+  expect(decodeMime(demoMail?.body ?? "")).toContain("Мама");
+  await demo.getByRole("button", { name: "Супер" }).click();
+  await expect(demo).toHaveCount(0);
+
   await page.getByRole("link", { name: "Добави рожден ден" }).click();
   const soon = daysFromNow(3);
   await page.getByLabel("Име", { exact: true }).fill("Мама");
@@ -25,6 +36,11 @@ test("whole site in Bulgarian: switch, sign up, add, ideas", async ({ page }) =>
   await page.getByLabel(/Интереси/).fill("градина, готвене");
   await page.getByRole("button", { name: "Запази" }).click();
   await expect(page.getByText("Мама е добавен! Остават 3 дни до рождения ден.")).toBeVisible();
+  // First person: we offer a sample reminder about them, once.
+  const first = page.getByRole("dialog", { name: "Да ти покажем ли как ще ти напомним за Мама?" });
+  await expect(first).toBeVisible();
+  await first.getByRole("button", { name: "По-късно" }).click();
+  await expect(first).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /Добро утро|Добър ден|Добър вечер|Лека нощ/ })).toBeVisible();
   await expect(page.locator("main ul").getByText("3 дни", { exact: true })).toBeVisible();
 

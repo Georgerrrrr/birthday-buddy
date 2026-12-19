@@ -19,6 +19,21 @@ function urlBase64ToUint8Array(base64: string) {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+/** Ask for permission and register this device for push. */
+export async function subscribePush(vapidKey: string): Promise<"on" | "denied" | "off" | "unsupported"> {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return "unsupported";
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") return permission === "denied" ? "denied" : "off";
+  await navigator.serviceWorker.register("/sw.js");
+  const reg = await navigator.serviceWorker.ready;
+  const sub =
+    (await reg.pushManager.getSubscription()) ??
+    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(vapidKey) }));
+  const res = await savePushSubscription(sub.toJSON());
+  if (res.error) throw new Error(res.error);
+  return "on";
+}
+
 const small = "rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink disabled:opacity-60";
 
 export function PushConnect({ vapidKey, deviceCount }: { vapidKey: string | null; deviceCount: number }) {
@@ -43,13 +58,7 @@ export function PushConnect({ vapidKey, deviceCount }: { vapidKey: string | null
     start(async () => {
       setError(null);
       try {
-        const permission = await Notification.requestPermission();
-        if (permission !== "granted") return setState(permission === "denied" ? "denied" : "off");
-        const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(vapidKey) });
-        const res = await savePushSubscription(sub.toJSON());
-        if (res.error) throw new Error(res.error);
-        setState("on");
+        setState(await subscribePush(vapidKey));
       } catch (e) {
         setError(e instanceof Error ? e.message : "error");
       }
