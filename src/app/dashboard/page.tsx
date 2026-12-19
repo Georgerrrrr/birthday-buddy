@@ -56,8 +56,8 @@ export default async function Home({ searchParams }: PageProps<"/dashboard">) {
               </div>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-2.5">
-              <Link href={`/people/${first.id}#ideas`} className="btn bg-hero-b1 py-3 text-on-hero-b1 hover:brightness-105"><Gift size={18} aria-hidden />{t.ui.gift}</Link>
-              <Link href={`/people/${first.id}#ideas`} className="btn bg-hero-b2 py-3 text-on-hero-b2 hover:brightness-105"><MessageCircleHeart size={18} aria-hidden />{t.ui.wish}</Link>
+              <Link href={`/people/${first.id}#gifts`} className="btn bg-hero-b1 py-3 text-on-hero-b1 hover:brightness-105"><Gift size={18} aria-hidden />{t.ui.gift}</Link>
+              <Link href={`/people/${first.id}#wishes`} className="btn bg-hero-b2 py-3 text-on-hero-b2 hover:brightness-105"><MessageCircleHeart size={18} aria-hidden />{t.ui.wish}</Link>
             </div>
           </section>
 

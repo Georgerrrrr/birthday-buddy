@@ -30,11 +30,14 @@ export function PersonForm({
   person,
   submitLabel,
   defaultRemindDays = "7,1,0",
+  basicsOnly = false,
 }: {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   person?: Person;
   submitLabel?: string;
   defaultRemindDays?: string;
+  /** Edit mode: just name, birthday and who they are. */
+  basicsOnly?: boolean;
 }) {
   const t = useT();
   const [state, formAction, pending] = useActionState(action, undefined);
@@ -99,6 +102,7 @@ export function PersonForm({
         <input type="hidden" name="relationship" value={rel} />
       </fieldset>
 
+      {!basicsOnly && (<>
       <fieldset>
         <legend className="label">{t.ui.whenRemind}</legend>
         <div className="flex flex-wrap gap-2">
@@ -127,6 +131,7 @@ export function PersonForm({
           </div>
         </div>
       </details>
+      </>)}
 
       <div>
         <button className="btn-primary h-[54px] w-full text-base" disabled={pending}>{pending ? t.person.saving : submitLabel ?? t.ui.save}</button>
