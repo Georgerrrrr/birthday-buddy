@@ -14,7 +14,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <title>{`${t.auth.loginTitle} · Birthday Buddy`}</title>
       <h1 className="text-center text-2xl font-semibold">{t.auth.loginTitle}</h1>
       <p className="mt-2 text-center text-muted">{t.auth.loginLead}</p>
-      {error === "google" && <p className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-center text-sm text-red-700" role="alert">{t.auth.googleFailed}</p>}
+      {error === "google" && <p className="mt-6 rounded-xl bg-red-500/10 px-4 py-3 text-center text-sm text-red-500" role="alert">{t.auth.googleFailed}</p>}
       <div className="mt-8">{googleEnabled() && <GoogleButton />}<LoginForm /></div>
     </div>
   );

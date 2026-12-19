@@ -58,7 +58,8 @@ export async function runReminders(now: Date = new Date()): Promise<RunResult> {
 
     for (const person of people) {
       const b = nextBirthday(person, today);
-      if (!days.includes(b.daysUntil)) continue;
+      const personDays = person.remindDays ? parseReminderDays(person.remindDays) : days;
+      if (!personDays.includes(b.daysUntil)) continue;
 
       const channels = await userChannels(user, { onTheDay: b.daysUntil === 0 });
 

@@ -1,27 +1,37 @@
 import { eq } from "drizzle-orm";
+import { ChevronRight, Smartphone } from "lucide-react";
 import { db } from "@/db";
 import { pushSubscriptions } from "@/db/schema";
+import { logout } from "@/app/actions/auth";
 import { TestReminder } from "@/components/channel-connect";
+import { LanguageSegment } from "@/components/lang-switch";
+import { InstallButton } from "@/components/pwa";
 import { SettingsForm } from "@/components/settings-form";
+import { ThemePicker } from "@/components/theme-button";
 import { parseReminderDays } from "@/lib/birthdays";
 import { requireUser } from "@/lib/dal";
 import { getDict } from "@/lib/i18n/server";
 import { providers } from "@/lib/notify";
-import { logout } from "@/app/actions/auth";
+import { getTheme } from "@/lib/theme/server";
 
 export default async function SettingsPage() {
   const user = await requireUser();
   const { t } = await getDict();
+  const theme = await getTheme(user.theme);
   const zones = Intl.supportedValuesOf("timeZone");
   const timezones = zones.includes(user.timezone) ? zones : [user.timezone, ...zones];
   const devices = await db.$count(pushSubscriptions, eq(pushSubscriptions.userId, user.id));
   const available = providers();
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-8">
-      <title>{`${t.settings.title} · Birthday Buddy`}</title>
-      <h1 className="text-2xl font-semibold">{t.settings.title}</h1>
-      <p className="mt-1 text-muted">{t.settings.lead}</p>
+    <div className="mx-auto max-w-xl px-4 pt-6 pb-10">
+      <title>{`${t.ui.settings} · Birthday Buddy`}</title>
+      <h1 className="text-3xl font-extrabold tracking-tight">{t.ui.settings}</h1>
+
+      <section className="mt-6">
+        <h2 className="text-lg font-extrabold">{t.ui.theme}</h2>
+        <div className="mt-3"><ThemePicker initial={theme} /></div>
+      </section>
 
       <div className="mt-8">
         <SettingsForm
@@ -42,12 +52,24 @@ export default async function SettingsPage() {
         />
       </div>
 
-      <div className="mt-10">
+      <div className="mt-8">
         <TestReminder />
       </div>
 
-      <form action={logout} className="mt-10 border-t border-line pt-6 sm:hidden">
-        <button className="text-sm text-muted underline">{t.nav.logout}</button>
+      <section className="mt-8">
+        <h2 className="text-lg font-extrabold">{t.ui.language}</h2>
+        <div className="mt-3"><LanguageSegment /></div>
+      </section>
+
+      <InstallButton
+        label={t.ui.installRow}
+        className="card mt-8 flex w-full items-center gap-3 p-4 text-left font-extrabold sm:p-4"
+        icon={<Smartphone size={22} className="text-accent" aria-hidden />}
+        trailing={<ChevronRight size={20} className="ml-auto text-muted" aria-hidden />}
+      />
+
+      <form action={logout} className="mt-8 text-center">
+        <button className="min-h-11 px-4 text-sm font-bold text-muted hover:text-ink">{t.nav.logout}</button>
       </form>
     </div>
   );

@@ -1,9 +1,10 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { ChevronDown } from "lucide-react";
+import { startTransition, useActionState, useState } from "react";
 import type { FormState } from "@/lib/validation";
-import { useLocale, useT } from "@/lib/i18n/client";
-import { errorText, monthNames } from "@/lib/i18n/dict";
+import { useT } from "@/lib/i18n/client";
+import { errorText } from "@/lib/i18n/dict";
 
 type Person = {
   name: string;
@@ -13,22 +14,39 @@ type Person = {
   birthYear: number | null;
   interests: string;
   notes: string;
+  remindDays?: string | null;
 };
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** "26.12", "26/12", "26 12" → day and month. */
+function parseDayMonth(v: string) {
+  const m = v.trim().match(/^(\d{1,2})\s*[./\-\s]\s*(\d{1,2})\.?$/);
+  return m ? { day: Number(m[1]), month: Number(m[2]) } : null;
+}
 
 export function PersonForm({
   action,
   person,
   submitLabel,
+  defaultRemindDays = "7,1,0",
 }: {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   person?: Person;
-  submitLabel: string;
+  submitLabel?: string;
+  defaultRemindDays?: string;
 }) {
   const t = useT();
-  const months = monthNames(useLocale());
   const [state, formAction, pending] = useActionState(action, undefined);
   const err = (k: string) => errorText(t, state?.errors?.[k]?.[0]);
-  const opt = <span className="font-normal text-muted">{t.person.optional}</span>;
+  const [dm, setDm] = useState(person ? `${pad(person.birthDay)}.${pad(person.birthMonth)}` : "");
+  const parsed = parseDayMonth(dm);
+  const [rel, setRel] = useState(person?.relationship ?? "");
+  const [days, setDays] = useState<number[]>(
+    (person?.remindDays ?? defaultRemindDays).split(",").map(Number).filter((n) => Number.isInteger(n)),
+  );
+  const toggleDay = (d: number) => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]));
+  const dateError = err("birthDay") ?? (err("birthMonth") || err("birthYear") ? t.errors.checkDate : undefined);
 
   return (
     <form
@@ -37,7 +55,7 @@ export function PersonForm({
         const fd = new FormData(e.currentTarget);
         startTransition(() => formAction(fd));
       }}
-      className="space-y-5"
+      className="space-y-6"
     >
       <div>
         <label className="label" htmlFor="name">{t.person.name}</label>
@@ -45,39 +63,74 @@ export function PersonForm({
         {err("name") && <p className="error">{err("name")}</p>}
       </div>
 
-      <div>
-        <span className="label">{t.person.birthday} <span className="font-normal text-muted">{t.person.yearOptional}</span></span>
-        <div className="grid grid-cols-[1fr_4.5rem_5.5rem] gap-2">
-          <select name="birthMonth" aria-label={t.person.month} className="input" defaultValue={person?.birthMonth ?? ""} required>
-            <option value="" disabled>{t.person.month}</option>
-            {months.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-          </select>
-          <input name="birthDay" aria-label={t.person.day} type="number" inputMode="numeric" min={1} max={31} className="input" placeholder={t.person.day} defaultValue={person?.birthDay} required />
-          <input name="birthYear" aria-label={t.person.year} type="number" inputMode="numeric" min={1900} max={2100} className="input" placeholder={t.person.year} defaultValue={person?.birthYear ?? ""} />
+      <div className="grid grid-cols-[1fr_1fr] gap-3">
+        <div>
+          <label className="label" htmlFor="dm">{t.ui.birthdayDm}</label>
+          <input
+            id="dm"
+            className="input"
+            inputMode="decimal"
+            placeholder={t.ui.dayMonthPh}
+            value={dm}
+            onChange={(e) => setDm(e.target.value)}
+            required
+            pattern="\s*\d{1,2}\s*[./\-\s]\s*\d{1,2}\.?\s*"
+            autoComplete="off"
+          />
+          <input type="hidden" name="birthDay" value={parsed?.day ?? ""} />
+          <input type="hidden" name="birthMonth" value={parsed?.month ?? ""} />
         </div>
-        {(err("birthDay") || err("birthMonth") || err("birthYear")) && (
-          <p className="error">{err("birthDay") ?? t.errors.checkDate}</p>
-        )}
+        <div>
+          <label className="label" htmlFor="birthYear">{t.ui.yearIfYouWant}</label>
+          <input id="birthYear" name="birthYear" type="number" inputMode="numeric" min={1900} max={2100} className="input" placeholder="1990" defaultValue={person?.birthYear ?? ""} />
+        </div>
+        {dateError && <p className="error col-span-2 -mt-1">{dateError}</p>}
       </div>
+
+      <fieldset>
+        <legend className="label">{t.ui.who}</legend>
+        <div className="flex flex-wrap gap-2">
+          {t.ui.whoOptions.map((o) => (
+            <button key={o} type="button" aria-pressed={rel === o} onClick={() => setRel(rel === o ? "" : o)} className={rel === o ? "chip-on" : "chip"}>
+              {o}
+            </button>
+          ))}
+        </div>
+        <input type="hidden" name="relationship" value={rel} />
+      </fieldset>
+
+      <fieldset>
+        <legend className="label">{t.ui.whenRemind}</legend>
+        <div className="flex flex-wrap gap-2">
+          {t.ui.whenOptions.map(([d, label]) => (
+            <button key={d} type="button" aria-pressed={days.includes(d)} onClick={() => toggleDay(d)} className={days.includes(d) ? "chip-on" : "chip"}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <input type="hidden" name="remindDays" value={days.join(",")} />
+      </fieldset>
+
+      <details className="group rounded-card border border-line bg-surface" open={Boolean(person?.interests || person?.notes)}>
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold">
+          {t.ui.moreForGifts}
+          <ChevronDown size={18} className="shrink-0 transition group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="space-y-4 px-4 pb-4">
+          <div>
+            <label className="label" htmlFor="interests">{t.person.interests}</label>
+            <input id="interests" name="interests" className="input" placeholder={t.person.interestsPh} defaultValue={person?.interests} />
+          </div>
+          <div>
+            <label className="label" htmlFor="notes">{t.person.description}</label>
+            <textarea id="notes" name="notes" rows={3} className="input resize-y" placeholder={t.person.descriptionPh} defaultValue={person?.notes} />
+          </div>
+        </div>
+      </details>
 
       <div>
-        <label className="label" htmlFor="relationship">{t.person.relationship} {opt}</label>
-        <input id="relationship" name="relationship" className="input" placeholder={t.person.relationshipPh} defaultValue={person?.relationship} />
-      </div>
-
-      <div>
-        <label className="label" htmlFor="interests">{t.person.interests} {opt}</label>
-        <input id="interests" name="interests" className="input" placeholder={t.person.interestsPh} defaultValue={person?.interests} />
-      </div>
-
-      <div>
-        <label className="label" htmlFor="notes">{t.person.description} {opt}</label>
-        <textarea id="notes" name="notes" rows={3} className="input resize-y" placeholder={t.person.descriptionPh} defaultValue={person?.notes} />
-      </div>
-
-      <div className="flex items-center gap-3">
-        <button className="btn-primary" disabled={pending}>{pending ? t.person.saving : submitLabel}</button>
-        {state?.message && <p className="text-sm text-emerald-700" role="status">{state.message === "saved" ? t.person.saved : state.message}</p>}
+        <button className="btn-primary h-[54px] w-full text-base" disabled={pending}>{pending ? t.person.saving : submitLabel ?? t.ui.save}</button>
+        {state?.message && <p className="mt-2 text-center text-sm font-bold text-green-600" role="status">{state.message === "saved" ? t.person.saved : state.message}</p>}
       </div>
     </form>
   );

@@ -64,7 +64,7 @@ export function LoginForm() {
         <input id="password" name="password" type="password" className="input" autoComplete="current-password" required />
         {err("password") && <p className="error">{err("password")}</p>}
       </div>
-      {state?.message && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{errorText(t, state.message)}</p>}
+      {state?.message && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-500">{errorText(t, state.message)}</p>}
       <button className="btn-primary w-full py-3" disabled={pending}>{pending ? t.auth.loggingIn : t.auth.login}</button>
       <p className="text-center text-sm text-muted">
         {t.auth.newHere} <Link href="/signup" className="font-medium text-ink underline">{t.auth.createLink}</Link>

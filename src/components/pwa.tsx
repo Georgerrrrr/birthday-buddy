@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { Download } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -55,7 +54,7 @@ export function ServiceWorker() {
   return null;
 }
 
-export function InstallButton({ className = "btn-ghost", label }: { className?: string; label: string }) {
+export function InstallButton({ className = "btn-ghost", label, icon, trailing }: { className?: string; label: string; icon?: React.ReactNode; trailing?: React.ReactNode }) {
   const t = useT();
   const state = useInstallState();
   const [help, setHelp] = useState(false);
@@ -75,10 +74,10 @@ export function InstallButton({ className = "btn-ghost", label }: { className?: 
   return (
     <>
       <button type="button" className={className} onClick={onClick}>
-        <span aria-hidden>📲</span> {label}
+        {icon ?? <Download size={18} aria-hidden />} {label}{trailing}
       </button>
       {help && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-4 sm:items-center" onClick={() => setHelp(false)}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center" onClick={() => setHelp(false)}>
           <div role="dialog" aria-label={t.install.title} className="card w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <p className="text-lg font-semibold">{t.install.title}</p>
             <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted">
@@ -92,31 +91,5 @@ export function InstallButton({ className = "btn-ghost", label }: { className?: 
   );
 }
 
-const TABS = [
-  { href: "/dashboard", key: "birthdays", icon: "🎂" },
-  { href: "/people/new", key: "add", icon: "＋" },
-  { href: "/settings", key: "settings", icon: "⚙️" },
-] as const;
 
 /** App-style bottom tab bar for signed-in users on phones. */
-export function BottomNav() {
-  const path = usePathname();
-  const t = useT();
-  return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
-      <ul className="grid grid-cols-3">
-        {TABS.map((tab) => {
-          const active = tab.href === path || (tab.href === "/dashboard" && /^\/people\/\d/.test(path));
-          return (
-            <li key={tab.key}>
-              <Link href={tab.href} className={`flex flex-col items-center gap-0.5 py-2.5 text-xs font-medium ${active ? "text-ink" : "text-muted"}`}>
-                <span className="text-xl leading-none" aria-hidden>{tab.icon}</span>
-                {t.nav[tab.key]}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}

@@ -8,7 +8,7 @@ test("whole site in Bulgarian: switch, sign up, add, ideas", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Никога повече не забравяй рожден ден." })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "bg");
 
-  await page.getByRole("link", { name: "Регистрация" }).click();
+  await page.getByRole("link", { name: "Започни безплатно" }).first().click();
   await page.getByLabel("Твоето име").fill("Георги");
   await page.getByLabel("Имейл").fill(`bg-${Date.now()}@example.com`);
   await page.getByLabel("Парола").fill("dalgaparola1");
@@ -18,13 +18,15 @@ test("whole site in Bulgarian: switch, sign up, add, ideas", async ({ page }) =>
   await page.getByRole("link", { name: "Добави рожден ден" }).click();
   const soon = daysFromNow(3);
   await page.getByLabel("Име", { exact: true }).fill("Мама");
-  await page.getByLabel("Месец").selectOption(String(soon.month));
-  await page.getByLabel("Ден").fill(String(soon.day));
-  await page.getByLabel("Година?").fill("1970");
+  await page.getByLabel("Рожден ден").fill(`${String(soon.day).padStart(2, "0")}.${String(soon.month).padStart(2, "0")}`);
+  await page.getByLabel("Година (ако искаш)").fill("1970");
+  await page.getByRole("button", { name: "Семейство" }).click();
+  await page.getByText("Повече за човека").click();
   await page.getByLabel(/Интереси/).fill("градина, готвене");
-  await page.getByRole("button", { name: "Добави" }).click();
-  await expect(page.getByText("Мама е добавен/а. Ще ти напомним.")).toBeVisible();
-  await expect(page.getByText("След 3 дни")).toBeVisible();
+  await page.getByRole("button", { name: "Запази" }).click();
+  await expect(page.getByText("Готово! Ще ти напомним навреме.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Добро утро|Добър ден|Добър вечер|Лека нощ/ })).toBeVisible();
+  await expect(page.locator("main ul").getByText("3 дни", { exact: true })).toBeVisible();
 
   await page.getByRole("link", { name: /Мама/ }).click();
   await page.getByRole("button", { name: "Дай ми идеи" }).click();
@@ -32,8 +34,10 @@ test("whole site in Bulgarian: switch, sign up, add, ideas", async ({ page }) =>
   await expect(page.getByText(/Честит рожден ден, Мама!/).first()).toBeVisible();
 
   await page.goto("/settings");
-  await expect(page.getByRole("heading", { name: "Настройки за напомняния" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Настройки", exact: true })).toBeVisible();
   await expect(page.getByText("Безплатно").first()).toBeVisible();
+  await expect(page.getByText("С плана Plus").first()).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Праскова/ })).toHaveAttribute("aria-checked", "true");
 });
 
 test("reminders follow the site language: switch to Bulgarian, test email is all Bulgarian", async ({ page }) => {

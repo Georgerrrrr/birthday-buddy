@@ -1,18 +1,24 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Geist } from "next/font/google";
+import { Manrope, Nunito, Rubik } from "next/font/google";
+import { Bell, Cake } from "lucide-react";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { getCurrentUser } from "@/lib/dal";
-import { logout } from "@/app/actions/auth";
-import { BottomNav, InstallButton, ServiceWorker } from "@/components/pwa";
 import { LangSwitch } from "@/components/lang-switch";
+import { BottomNav, TopNav } from "@/components/nav";
+import { ServiceWorker } from "@/components/pwa";
+import { ThemeButton } from "@/components/theme-button";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getDict } from "@/lib/i18n/server";
+import { getTheme } from "@/lib/theme/server";
+import { THEME_META } from "@/lib/theme/themes";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin", "cyrillic"] });
+const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin", "cyrillic"], weight: ["400", "600", "700", "800"] });
+const rubik = Rubik({ variable: "--font-rubik", subsets: ["latin", "cyrillic"], weight: ["400", "500", "600", "700", "800"], preload: false });
+const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin", "cyrillic"], weight: ["400", "600", "700", "800"], preload: false });
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDict();
@@ -25,53 +31,54 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = {
-  themeColor: "#ffffff",
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-};
+export async function generateViewport(): Promise<Viewport> {
+  const theme = await getTheme((await getCurrentUser())?.theme);
+  return { themeColor: THEME_META[theme].bg, width: "device-width", initialScale: 1, viewportFit: "cover" };
+}
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
   const { locale, t } = await getDict();
-  // Reminders follow the language the person uses the site in.
-  if (user && user.locale !== locale) {
-    await db.update(users).set({ locale }).where(eq(users.id, user.id));
+  const theme = await getTheme(user?.theme);
+  // Reminders follow the language the person uses the site in; the theme follows them between devices.
+  if (user && (user.locale !== locale || user.theme !== theme)) {
+    await db.update(users).set({ locale, theme }).where(eq(users.id, user.id));
   }
   return (
-    <html lang={locale} className={`${geistSans.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">
+    <html lang={locale} data-theme={theme} className={`${nunito.variable} ${rubik.variable} ${manrope.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col bg-bg font-sans text-ink">
         <I18nProvider locale={locale}>
-          <header className="sticky top-0 z-20 border-b border-line bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur">
-            <nav className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-              <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 font-semibold whitespace-nowrap">
-                <span aria-hidden>🎂</span> Birthday Buddy
+          <header className="sticky top-0 z-20 border-b border-line bg-bg/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+            <nav className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+              <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2.5 text-lg font-extrabold whitespace-nowrap">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-on-accent" aria-hidden><Cake size={22} strokeWidth={2.4} /></span>
+                <span className="hidden sm:inline">Birthday Buddy</span>
               </Link>
-              <div className="flex items-center gap-0.5 text-sm whitespace-nowrap">
+              {user && <TopNav />}
+              <div className="flex items-center gap-1.5 text-sm whitespace-nowrap">
+                {!user && (
+                  <Link href="/#how" className="hidden rounded-full px-3 py-2.5 font-bold text-muted hover:text-ink md:block">{t.ui.howItWorks}</Link>
+                )}
                 <LangSwitch />
+                <ThemeButton />
                 {user ? (
-                  <>
-                    <InstallButton className="rounded-full px-3 py-2 text-muted hover:text-ink" label={t.nav.install} />
-                    <Link href="/dashboard" className="hidden rounded-full px-3 py-2 text-muted hover:text-ink sm:block">{t.nav.birthdays}</Link>
-                    <Link href="/settings" className="hidden rounded-full px-3 py-2 text-muted hover:text-ink sm:block">{t.nav.settings}</Link>
-                    <form action={logout} className="hidden sm:block">
-                      <button className="rounded-full px-3 py-2 text-muted hover:text-ink">{t.nav.logout}</button>
-                    </form>
-                  </>
+                  <Link href="/settings#notify" aria-label={t.ui.notifications} className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-accent">
+                    <Bell size={20} strokeWidth={2.2} aria-hidden />
+                  </Link>
                 ) : (
                   <>
-                    <Link href="/login" className="rounded-full px-3 py-2 text-muted hover:text-ink">{t.nav.login}</Link>
-                    <Link href="/signup" className="btn-primary px-4 py-2">{t.nav.signup}</Link>
+                    <Link href="/login" className="btn-ghost hidden sm:inline-flex">{t.nav.login}</Link>
+                    <Link href="/signup" className="btn-primary">{t.ui.startFree}</Link>
                   </>
                 )}
               </div>
             </nav>
           </header>
           <main className="flex-1">{children}</main>
-          <footer className={`border-t border-line ${user ? "pb-24 sm:pb-0" : ""}`}>
-            <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 py-6 text-sm text-muted">
+          <footer className={`border-t border-line ${user ? "pb-[100px] md:pb-0" : ""}`}>
+            <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 py-6 text-sm text-muted">
               <span>© {new Date().getFullYear()} Birthday Buddy</span>
+              {!user && <Link href="/login" className="hover:text-ink sm:hidden">{t.nav.login}</Link>}
               <Link href="/privacy" className="hover:text-ink">{t.nav.privacy}</Link>
               <Link href="/terms" className="hover:text-ink">{t.nav.terms}</Link>
             </div>

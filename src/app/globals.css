@@ -1,52 +1,154 @@
 @import "tailwindcss";
 
+/* Three themes. Every colour in the UI reads these variables. Peach is the default. */
+:root,
+[data-theme="peach"] {
+  --font-theme: var(--font-nunito);
+  --bg: #fff7f0;
+  --surface: #ffffff;
+  --text: #2b1e16;
+  --muted: #76604f;
+  --line: #f0ded2;
+  --accent: #c2461f;
+  --on-accent: #ffffff;
+  --hero-bg: #c2461f;
+  --hero-fg: #ffffff;
+  --hero-b1-bg: #ffffff;
+  --hero-b1-fg: #a33a18;
+  --hero-b2-bg: #a33a18;
+  --hero-b2-fg: #ffffff;
+  --soft-bg: #ffe3d3;
+  --soft-fg: #8f3214;
+  --av1: #ffd9c7;
+  --av2: #fce7a8;
+  --av3: #d8edd9;
+  --av4: #dce3fa;
+  --av-text: #2b1e16;
+  --radius-card: 20px;
+  color-scheme: light;
+}
+[data-theme="confetti"] {
+  --font-theme: var(--font-rubik);
+  --bg: #f4f1ff;
+  --surface: #ffffff;
+  --text: #1e1640;
+  --muted: #5c5580;
+  --line: #e2dcf5;
+  --accent: #5b3fd9;
+  --on-accent: #ffffff;
+  --hero-bg: #ffc94a;
+  --hero-fg: #1e1640;
+  --hero-b1-bg: #1e1640;
+  --hero-b1-fg: #ffffff;
+  --hero-b2-bg: #ffe08f;
+  --hero-b2-fg: #1e1640;
+  --soft-bg: #e9e3ff;
+  --soft-fg: #4527b8;
+  --av1: #e9e3ff;
+  --av2: #ffe08f;
+  --av3: #c9f0e1;
+  --av4: #ffd6e5;
+  --av-text: #1e1640;
+  --radius-card: 24px;
+  color-scheme: light;
+}
+[data-theme="evening"] {
+  --font-theme: var(--font-manrope);
+  --bg: #1c1726;
+  --surface: #29223a;
+  --text: #f6efe6;
+  --muted: #b9aec9;
+  --line: #3a3150;
+  --accent: #f2b84b;
+  --on-accent: #1c1726;
+  --hero-bg: #f2b84b;
+  --hero-fg: #1c1726;
+  --hero-b1-bg: #1c1726;
+  --hero-b1-fg: #f6efe6;
+  --hero-b2-bg: #f7cd7a;
+  --hero-b2-fg: #1c1726;
+  --soft-bg: #3a3150;
+  --soft-fg: #f2b84b;
+  --av1: #f2b84b;
+  --av2: #e59ab2;
+  --av3: #9fd8c0;
+  --av4: #afc0f5;
+  --av-text: #1c1726;
+  --radius-card: 16px;
+  color-scheme: dark;
+}
+
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-display: var(--font-geist-sans);
-  --color-cream: #fafafa;
-  --color-ink: #111111;
-  --color-muted: #6b6b6b;
-  --color-rose: #e5484d;
-  --color-rose-dark: #c93a3f;
-  --color-peach: #fdeeee;
-  --color-sun: #fff3d1;
-  --color-mint: #e7f6ec;
-  --color-line: #eaeaea;
+  --font-sans: var(--font-theme), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-theme), ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-hero: var(--hero-bg);
+  --color-on-hero: var(--hero-fg);
+  --color-hero-b1: var(--hero-b1-bg);
+  --color-on-hero-b1: var(--hero-b1-fg);
+  --color-hero-b2: var(--hero-b2-bg);
+  --color-on-hero-b2: var(--hero-b2-fg);
+  --color-soft: var(--soft-bg);
+  --color-on-soft: var(--soft-fg);
+  --color-av-text: var(--av-text);
+  /* older names, now themed */
+  --color-cream: var(--soft-bg);
+  --color-rose: var(--accent);
+  --color-mint: var(--soft-bg);
+  --radius-card: var(--radius-card);
 }
 
 body {
-  background: #ffffff;
-  color: var(--color-ink);
+  background: var(--bg);
+  color: var(--text);
 }
 
 @utility btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60;
-  }
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60;
+}
 
 @utility btn-primary {
-    @apply btn bg-ink text-white hover:bg-black/80;
-  }
+  @apply btn bg-accent text-on-accent hover:brightness-110;
+}
 
 @utility btn-ghost {
-    @apply btn border border-line bg-white text-ink hover:border-ink;
-  }
+  @apply btn border border-line bg-surface text-ink hover:border-ink;
+}
 
 @utility btn-danger {
-    @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50;
-  }
+  @apply btn border border-red-300/60 bg-surface text-red-600 hover:bg-red-500/10;
+}
 
 @utility card {
-    @apply rounded-2xl border border-line bg-white p-5 sm:p-6;
-  }
+  @apply rounded-card border border-line bg-surface p-5 sm:p-6;
+}
 
 @utility input {
-    @apply w-full rounded-xl border border-line bg-white px-3.5 py-3 text-base sm:text-sm outline-none transition placeholder:text-muted/60 focus:border-ink focus:ring-4 focus:ring-black/5;
-  }
+  @apply w-full rounded-2xl border border-line bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-muted/70 focus:border-accent focus:ring-4 focus:ring-accent/15;
+}
 
 @utility label {
-    @apply mb-1.5 block text-sm font-medium text-ink;
-  }
+  @apply mb-1.5 block text-sm font-bold text-ink;
+}
 
 @utility error {
-    @apply mt-1 text-xs text-red-600;
-  }
+  @apply mt-1 text-xs text-red-500;
+}
+
+@utility chip {
+  @apply inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-surface px-4 text-sm font-bold text-ink transition hover:border-accent;
+}
+
+@utility chip-on {
+  @apply chip border-accent bg-accent text-on-accent hover:border-accent;
+}
+
+@utility pill {
+  @apply inline-flex items-center rounded-full bg-soft px-3 py-1 text-xs font-extrabold whitespace-nowrap text-on-soft;
+}

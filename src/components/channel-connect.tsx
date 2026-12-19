@@ -110,7 +110,7 @@ export function TelegramConnect({ available, connected: initial }: { available: 
     <div className="text-sm">
       {connected ? (
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-emerald-700">{t.telegramConnected}</span>
+          <span className="text-green-600">{t.telegramConnected}</span>
           <button type="button" className={small} disabled={pending} onClick={() => start(async () => { await disconnectTelegram(); setConnected(false); })}>
             {t.telegramDisconnect}
           </button>
@@ -160,7 +160,7 @@ export function TestReminder() {
             <li key={r.channel}>
               {t.channel[r.channel]}:{" "}
               {r.status === "sent" ? (
-                <span className="text-emerald-700">{t.trySent}</span>
+                <span className="text-green-600">{t.trySent}</span>
               ) : r.status === "logged" ? (
                 <span className="text-muted">{t.tryLogged}</span>
               ) : (

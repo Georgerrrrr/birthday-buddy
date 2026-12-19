@@ -1,58 +1,76 @@
+import { Cake, Gift, MessageCircleHeart } from "lucide-react";
 import Link from "next/link";
+import { Avatar, PersonRow } from "@/components/people-ui";
+import { hourIn, nextBirthday, todayIn } from "@/lib/birthdays";
 import { listLovedOnes, requireUser } from "@/lib/dal";
-import { nextBirthday, todayIn } from "@/lib/birthdays";
-import { daysLabel, monthNames } from "@/lib/i18n/dict";
 import { getDict } from "@/lib/i18n/server";
 
-export default async function Dashboard({ searchParams }: PageProps<"/dashboard">) {
+function longDate(locale: string, d: { year: number; month: number; day: number }) {
+  const s = new Intl.DateTimeFormat(locale === "bg" ? "bg-BG" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(
+    new Date(Date.UTC(d.year, d.month - 1, d.day)),
+  );
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+export default async function Home({ searchParams }: PageProps<"/dashboard">) {
   const user = await requireUser();
   const { locale, t } = await getDict();
-  const months = monthNames(locale);
   const { added } = await searchParams;
   const today = todayIn(user.timezone);
   const people = (await listLovedOnes(user.id))
     .map((p) => ({ ...p, next: nextBirthday(p, today) }))
     .sort((a, b) => a.next.daysUntil - b.next.daysUntil);
+  const first = people[0];
+  const inMonth = people.filter((p) => p.next.daysUntil <= 31).length;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <title>{`${t.dash.title} · Birthday Buddy`}</title>
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">{t.dash.title}</h1>
-        <Link href="/people/new" className="btn-primary">{t.dash.add}</Link>
-      </div>
+    <div className="mx-auto max-w-2xl px-4 pt-6 pb-10">
+      <title>{`${t.ui.home} · Birthday Buddy`}</title>
+      {typeof added === "string" && (
+        <p className="mb-4 rounded-2xl bg-soft px-4 py-3 text-sm font-bold text-on-soft" role="status">{t.ui.saved}</p>
+      )}
+      <h1 className="text-3xl font-extrabold tracking-tight">{t.ui.greeting(hourIn(user.timezone))}</h1>
+      <p className="mt-1 text-muted">{t.ui.monthCount(inMonth)}</p>
 
-      {typeof added === "string" && <p className="mt-4 rounded-xl bg-mint px-4 py-3 text-sm" role="status">{t.dash.added(added)}</p>}
-
-      {people.length === 0 ? (
-        <div className="mt-16 text-center">
-          <p className="text-4xl" aria-hidden>🎈</p>
-          <p className="mt-3 font-medium">{t.dash.emptyTitle}</p>
+      {!first ? (
+        <div className="card mt-6 text-center">
+          <p className="text-lg font-extrabold">{t.dash.emptyTitle}</p>
           <p className="mt-1 text-sm text-muted">{t.dash.emptyText}</p>
-          <Link href="/people/new" className="btn-primary mt-6">{t.dash.emptyCta}</Link>
+          <Link href="/people/new" className="btn-primary mt-5">{t.dash.emptyCta}</Link>
         </div>
       ) : (
-        <ul className="mt-6 divide-y divide-line rounded-2xl border border-line">
-          {people.map((p) => (
-            <li key={p.id}>
-              <Link href={`/people/${p.id}`} className="flex items-center gap-4 px-4 py-4 transition hover:bg-cream">
-                <div className="w-12 shrink-0 text-center leading-tight">
-                  <p className="text-xs text-muted uppercase">{months[p.birthMonth - 1].slice(0, 3)}</p>
-                  <p className="text-xl font-semibold">{p.birthDay}</p>
+        <>
+          <section className="mt-6 rounded-card bg-hero p-5 text-on-hero shadow-lg sm:p-6" aria-label={t.ui.nextBirthday}>
+            <p className="text-sm font-extrabold tracking-wider uppercase opacity-90">{t.ui.nextBirthday}</p>
+            <div className="mt-3 flex items-center gap-4">
+              <div className="leading-none">
+                <span className="text-[64px] font-extrabold tracking-tight">{first.next.daysUntil === 0 ? <Cake size={60} strokeWidth={2.2} aria-hidden /> : first.next.daysUntil}</span>
+                <p className="mt-1 text-sm font-extrabold uppercase">{first.next.daysUntil === 0 ? t.ui.today : first.next.daysUntil === 1 ? t.ui.day : t.ui.days}</p>
+              </div>
+              <div className="ml-auto flex min-w-0 items-center gap-3 text-right">
+                <div className="min-w-0">
+                  <p className="truncate text-lg font-extrabold">{first.next.turning ? t.ui.turns(first.name, first.next.turning) : t.ui.birthdayOf(first.name)}</p>
+                  <p className="text-sm opacity-90">{longDate(locale, first.next.date)}</p>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{p.name}</p>
-                  <p className="truncate text-sm text-muted">
-                    {[p.relationship, p.next.turning && t.dash.turns(p.next.turning)].filter(Boolean).join(" · ") || "\u00a0"}
-                  </p>
-                </div>
-                <span className={`shrink-0 text-sm ${p.next.daysUntil === 0 ? "font-semibold text-rose" : p.next.daysUntil <= 7 ? "font-medium" : "text-muted"}`}>
-                  {daysLabel(t, p.next.daysUntil)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                <Avatar name={first.name} id={first.id} size={56} />
+              </div>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <Link href={`/people/${first.id}#ideas`} className="btn bg-hero-b1 py-3 text-on-hero-b1 hover:brightness-105"><Gift size={18} aria-hidden />{t.ui.gift}</Link>
+              <Link href={`/people/${first.id}#ideas`} className="btn bg-hero-b2 py-3 text-on-hero-b2 hover:brightness-105"><MessageCircleHeart size={18} aria-hidden />{t.ui.wish}</Link>
+            </div>
+          </section>
+
+          <div className="mt-8 flex items-baseline justify-between">
+            <h2 className="text-xl font-extrabold">{t.ui.soon}</h2>
+            <Link href="/calendar" className="text-sm font-bold text-accent">{t.ui.seeAll}</Link>
+          </div>
+          <ul className="card mt-3 divide-y divide-line overflow-hidden p-0 sm:p-0">
+            {people.slice(0, 6).map((p) => (
+              <PersonRow key={p.id} p={{ ...p, daysUntil: p.next.daysUntil }} t={t} locale={locale} />
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

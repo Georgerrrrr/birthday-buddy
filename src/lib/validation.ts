@@ -39,6 +39,14 @@ export const LovedOneSchema = z
       .transform((v) => (v === "" ? null : v)),
     interests: z.string().trim().max(500).default(""),
     notes: z.string().trim().max(2000).default(""),
+    remindDays: z
+      .string()
+      .optional()
+      .transform((v) => {
+        if (v === undefined) return undefined;
+        const days = [...new Set(v.split(",").map((x) => Number(x.trim())).filter((n) => Number.isInteger(n) && n >= 0 && n <= 60))];
+        return days.length ? days.sort((a, b) => b - a).join(",") : null;
+      }),
   })
   .refine(
     (v) => v.birthDay <= [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][v.birthMonth - 1],

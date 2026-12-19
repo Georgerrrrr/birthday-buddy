@@ -15,6 +15,7 @@ export const users = sqliteTable("users", {
   phone: text("phone"), // E.164, e.g. +359888123456
   timezone: text("timezone").notNull().default("UTC"),
   locale: text("locale", { enum: ["en", "bg"] }).notNull().default("en"),
+  theme: text("theme", { enum: ["peach", "confetti", "evening"] }).notNull().default("peach"),
   notifyEmail: integer("notify_email", { mode: "boolean" }).notNull().default(true),
   notifySms: integer("notify_sms", { mode: "boolean" }).notNull().default(true),
   // Phone call on the birthday itself
@@ -43,6 +44,8 @@ export const lovedOnes = sqliteTable("loved_ones", {
   birthYear: integer("birth_year"), // optional
   interests: text("interests").notNull().default(""),
   notes: text("notes").notNull().default(""),
+  /** Days before the birthday to remind, e.g. "7,1,0"; null uses the account default. */
+  remindDays: text("remind_days"),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),

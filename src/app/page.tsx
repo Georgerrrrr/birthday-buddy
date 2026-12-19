@@ -1,38 +1,84 @@
+import { BellRing, Gift, MessageCircleHeart, UserPlus } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Avatar } from "@/components/people-ui";
 import { InstallButton } from "@/components/pwa";
 import { getCurrentUser } from "@/lib/dal";
 import { getDict } from "@/lib/i18n/server";
 
-export default async function Home() {
-  const user = await getCurrentUser();
+export default async function Landing() {
+  if (await getCurrentUser()) redirect("/dashboard");
   const { t } = await getDict();
+  const u = t.ui;
+  const icons = [UserPlus, BellRing, Gift];
+
   return (
-    <div className="mx-auto max-w-3xl px-4">
-      <section className="py-20 text-center sm:py-28">
-        <p className="text-5xl" aria-hidden>🎂</p>
-        <h1 className="mt-6 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">{t.home.title}</h1>
-        <p className="mx-auto mt-4 max-w-md text-lg text-muted">{t.home.lead}</p>
-        <div className="mt-8 flex flex-col items-center gap-3">
-          <Link href={user ? "/dashboard" : "/signup"} className="btn-primary px-8 py-3 text-base">
-            {user ? t.home.ctaUser : t.home.ctaNew}
-          </Link>
-          <InstallButton className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline" label={t.home.getApp} />
+    <div className="mx-auto max-w-5xl px-4">
+      <section className="grid items-center gap-10 py-12 md:grid-cols-[1.1fr_1fr] md:py-20">
+        <div>
+          <span className="pill">{u.landingPill}</span>
+          <h1 className="mt-5 text-[40px] leading-[1.05] font-extrabold tracking-tight text-balance md:text-[58px]">
+            {u.landingTitle1} <span className="text-accent">{u.landingTitle2}</span>
+          </h1>
+          <p className="mt-5 max-w-md text-lg text-muted">{u.landingLead}</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/signup" className="btn-primary h-[54px] px-7 text-base">{u.startFree}</Link>
+            <InstallButton label={u.getApp} className="btn-ghost h-[54px] px-6 text-base" />
+          </div>
+          <p className="mt-4 text-sm text-muted">{u.landingNote}</p>
+        </div>
+
+        <div aria-hidden className="mx-auto w-full max-w-sm">
+          <div className="rounded-card bg-hero p-5 text-on-hero shadow-xl">
+            <p className="text-sm font-extrabold tracking-wider uppercase opacity-90">{u.nextBirthday}</p>
+            <div className="mt-3 flex items-center gap-4">
+              <div className="leading-none">
+                <span className="text-[64px] font-extrabold tracking-tight">7</span>
+                <p className="mt-1 text-sm font-extrabold uppercase">{u.days}</p>
+              </div>
+              <div className="ml-auto flex items-center gap-3 text-right">
+                <div>
+                  <p className="text-lg font-extrabold">{u.turns(u.previewName, 30)}</p>
+                  <p className="text-sm opacity-90">{u.previewRel}</p>
+                </div>
+                <Avatar name={u.previewName} id={0} size={52} />
+              </div>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <span className="btn bg-hero-b1 py-3 text-on-hero-b1"><Gift size={18} />{u.gift}</span>
+              <span className="btn bg-hero-b2 py-3 text-on-hero-b2"><MessageCircleHeart size={18} />{u.wish}</span>
+            </div>
+          </div>
+          <ul className="card mt-3 divide-y divide-line p-0 sm:p-0">
+            {u.previewOthers.map(([name, rel, d], i) => (
+              <li key={name} className="flex items-center gap-3.5 px-4 py-3">
+                <Avatar name={name} id={i + 1} />
+                <div className="flex-1">
+                  <p className="font-extrabold">{name}</p>
+                  <p className="text-sm text-muted">{rel}</p>
+                </div>
+                <span className="pill">{u.inDays(d)}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      <section className="border-t border-line py-16">
-        <ol className="grid gap-8 sm:grid-cols-3">
-          {t.home.steps.map(([title, text], i) => (
-            <li key={title}>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-sm font-semibold text-white">{i + 1}</span>
-              <h2 className="mt-4 font-semibold">{title}</h2>
-              <p className="mt-1 text-sm text-muted">{text}</p>
-            </li>
-          ))}
+      <section id="how" className="scroll-mt-24 pb-16">
+        <h2 className="text-2xl font-extrabold">{u.howItWorks}</h2>
+        <ol className="mt-5 grid gap-4 md:grid-cols-3">
+          {t.home.steps.map(([title, text], i) => {
+            const Icon = icons[i];
+            return (
+              <li key={title} className="card">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-soft text-on-soft"><Icon size={24} aria-hidden /></span>
+                <h3 className="mt-4 text-lg font-extrabold">{title}</h3>
+                <p className="mt-1 text-sm text-muted">{text}</p>
+              </li>
+            );
+          })}
         </ol>
       </section>
-
-      <footer className="border-t border-line py-8 text-center text-sm text-muted">{t.home.footer}</footer>
     </div>
   );
 }

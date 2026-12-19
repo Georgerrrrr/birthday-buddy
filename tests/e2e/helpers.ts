@@ -39,13 +39,15 @@ export async function addPerson(
   await page.goto("/people/new");
   const form = page.locator("main");
   await form.locator("#name").fill(p.name);
-  await form.locator("#relationship").fill(p.relationship ?? "");
-  await form.locator("select[name=birthMonth]").selectOption(String(p.month));
-  await form.locator("input[name=birthDay]").fill(String(p.day));
-  await form.locator("input[name=birthYear]").fill(p.year ? String(p.year) : "");
-  await form.locator("#interests").fill(p.interests ?? "");
-  await form.locator("#notes").fill(p.notes ?? "");
-  await form.getByRole("button", { name: "Add birthday" }).click();
-  await page.getByText(`${p.name} added.`).waitFor();
+  await form.locator("#dm").fill(`${String(p.day).padStart(2, "0")}.${String(p.month).padStart(2, "0")}`);
+  if (p.year) await form.locator("#birthYear").fill(String(p.year));
+  if (p.relationship) await form.getByRole("button", { name: p.relationship, exact: true }).click();
+  if (p.interests || p.notes) {
+    await form.locator("details summary").click();
+    await form.locator("#interests").fill(p.interests ?? "");
+    await form.locator("#notes").fill(p.notes ?? "");
+  }
+  await form.getByRole("button", { name: /^(Save|Запази)$/ }).click();
   await page.waitForURL(/\/dashboard/);
+  await page.getByRole("status").first().waitFor();
 }

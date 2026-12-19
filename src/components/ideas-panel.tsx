@@ -45,7 +45,7 @@ export function IdeasPanel({ personId, name }: { personId: number; name: string 
       )}
 
       {result?.error && !pending && (
-        <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{errorText(t, result.error)}</p>
+        <p className="mt-4 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-500">{errorText(t, result.error)}</p>
       )}
 
       {ideas && !pending && (
