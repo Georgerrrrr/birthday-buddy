@@ -36,7 +36,8 @@ export async function addPerson(
   page: Page,
   p: { name: string; relationship?: string; month: number; day: number; year?: number; interests?: string; notes?: string },
 ) {
-  const form = page.locator("#add");
+  await page.goto("/people/new");
+  const form = page.locator("main");
   await form.locator("#name").fill(p.name);
   await form.locator("#relationship").fill(p.relationship ?? "");
   await form.locator("select[name=birthMonth]").selectOption(String(p.month));
@@ -46,4 +47,5 @@ export async function addPerson(
   await form.locator("#notes").fill(p.notes ?? "");
   await form.getByRole("button", { name: "Add birthday" }).click();
   await page.getByText(`${p.name} added.`).waitFor();
+  await page.waitForURL(/\/dashboard/);
 }

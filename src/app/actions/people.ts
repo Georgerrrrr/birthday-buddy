@@ -16,7 +16,7 @@ export async function addLovedOne(_: FormState, formData: FormData): Promise<For
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors };
   await db.insert(lovedOnes).values({ ...parsed.data, userId: user.id });
   revalidatePath("/dashboard");
-  return { ok: true, message: `${parsed.data.name} added.` };
+  redirect(`/dashboard?added=${encodeURIComponent(parsed.data.name)}`);
 }
 
 export async function updateLovedOne(

@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#fffaf3",
-    theme_color: "#e84a5f",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
     categories: ["lifestyle", "productivity", "social"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
@@ -19,7 +19,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Add a birthday", short_name: "Add", url: "/dashboard#add", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Add a birthday", short_name: "Add", url: "/people/new", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Reminder settings", short_name: "Settings", url: "/settings", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
   };

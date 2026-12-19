@@ -1,4 +1,5 @@
 // Fake Telegram Bot API + push service for e2e tests; GET /_calls lists every call.
+/* eslint-disable @typescript-eslint/no-require-imports */
 const http = require('http');
 const https = require('https');
 const fs = require('fs');

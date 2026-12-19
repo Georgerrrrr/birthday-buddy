@@ -36,7 +36,7 @@ export function SignupForm() {
       {state?.message && <p className="error">{state.message}</p>}
       <button className="btn-primary w-full py-3" disabled={pending}>{pending ? "Creating your account…" : "Create account"}</button>
       <p className="text-center text-sm text-muted">
-        Already have an account? <Link href="/login" className="font-medium text-rose hover:underline">Log in</Link>
+        Already have an account? <Link href="/login" className="font-medium text-ink underline">Log in</Link>
       </p>
     </form>
   );
@@ -60,7 +60,7 @@ export function LoginForm() {
       {state?.message && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{state.message}</p>}
       <button className="btn-primary w-full py-3" disabled={pending}>{pending ? "Logging in…" : "Log in"}</button>
       <p className="text-center text-sm text-muted">
-        New here? <Link href="/signup" className="font-medium text-rose hover:underline">Create an account</Link>
+        New here? <Link href="/signup" className="font-medium text-ink underline">Create an account</Link>
       </p>
     </form>
   );

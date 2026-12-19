@@ -51,7 +51,7 @@ export function PersonForm({
       </div>
 
       <div>
-        <span className="label">Birthday</span>
+        <span className="label">Birthday <span className="font-normal text-muted">(year optional)</span></span>
         <div className="grid grid-cols-[1fr_5rem_6.5rem] gap-2">
           <select name="birthMonth" aria-label="Month" className="input" defaultValue={person?.birthMonth ?? ""} required>
             <option value="" disabled>Month</option>
@@ -63,22 +63,22 @@ export function PersonForm({
         {(err("birthDay") || err("birthMonth") || err("birthYear")) && (
           <p className="error">{err("birthDay") ?? err("birthMonth") ?? "Check the year."}</p>
         )}
-        <p className="mt-1 text-xs text-muted">The year is optional. Add it and we&apos;ll tell you how old they&apos;re turning.</p>
+        
       </div>
 
       <div>
-        <label className="label" htmlFor="interests">Interests</label>
+        <label className="label" htmlFor="interests">Interests <span className="font-normal text-muted">(optional)</span></label>
         <input id="interests" name="interests" className="input" placeholder="Gardening, jazz, coffee, hiking…" defaultValue={person?.interests} />
       </div>
 
       <div>
-        <label className="label" htmlFor="notes">Description</label>
+        <label className="label" htmlFor="notes">Description <span className="font-normal text-muted">(optional)</span></label>
         <textarea
           id="notes"
           name="notes"
           rows={4}
           className="input resize-y"
-          placeholder="What are they like? What have they mentioned wanting lately? Anything to avoid? The more you share, the better the gift ideas and wishes."
+          placeholder="What are they like? What would make them happy? Used for gift ideas and wishes."
           defaultValue={person?.notes}
         />
       </div>

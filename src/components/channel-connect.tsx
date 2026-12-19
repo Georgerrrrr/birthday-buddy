@@ -66,7 +66,7 @@ export function PushConnect({ vapidKey, deviceCount }: { vapidKey: string | null
     <div className="rounded-2xl border border-line p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-semibold">🔔 Browser notifications <span className="ml-1 rounded-full bg-mint px-2 py-0.5 text-xs">Free</span></p>
+          <p className="font-semibold">🔔 Browser notifications <span className="ml-1 text-xs font-normal text-emerald-700">Free</span></p>
           <p className="text-sm text-muted">
             {deviceCount > 0 ? `On for ${deviceCount} ${deviceCount === 1 ? "device" : "devices"}.` : "Pop-up reminders on this phone or computer."}
           </p>
@@ -112,7 +112,7 @@ export function TelegramConnect({ available, connected: initial }: { available: 
     <div className="rounded-2xl border border-line p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-semibold">✈️ Telegram <span className="ml-1 rounded-full bg-mint px-2 py-0.5 text-xs">Free</span></p>
+          <p className="font-semibold">✈️ Telegram <span className="ml-1 text-xs font-normal text-emerald-700">Free</span></p>
           <p className="text-sm text-muted">{connected ? "Connected. Reminders arrive as Telegram messages." : "Get reminders from our Telegram bot."}</p>
         </div>
         {!available ? (
@@ -148,7 +148,7 @@ export function TelegramConnect({ available, connected: initial }: { available: 
       {link && !connected && (
         <p className="mt-3 rounded-xl bg-cream px-3 py-2 text-sm">
           Telegram should open now. Press <b>Start</b> in the chat with the bot. If it didn&apos;t open,{" "}
-          <a href={link} target="_blank" rel="noopener" className="font-medium text-rose underline">open this link</a>.
+          <a href={link} target="_blank" rel="noopener" className="font-medium underline">open this link</a>.
           This page updates by itself once you&apos;re connected.
         </p>
       )}
@@ -172,7 +172,7 @@ export function TestReminder() {
     <div className="card space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-semibold">Try it</h2>
+          <h2 className="font-semibold">Try it</h2>
           <p className="text-sm text-muted">Send a test reminder to every channel you&apos;ve turned on.</p>
         </div>
         <button

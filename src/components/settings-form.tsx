@@ -34,25 +34,25 @@ export function SettingsForm({
   return (
     <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }} className="space-y-8">
       <section className="card space-y-4">
-        <h2 className="font-display text-xl font-semibold">How should we remind you?</h2>
-        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-rose has-checked:bg-rose/5">
-          <input type="checkbox" name="notifyEmail" defaultChecked={user.notifyEmail} className="mt-1 accent-rose" />
-          <span><b>📧 Email</b> <span className="rounded-full bg-mint px-2 py-0.5 text-xs">Free</span><br /><span className="text-sm text-muted">To {user.email}</span></span>
+        <h2 className="font-semibold">How should we remind you?</h2>
+        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-ink">
+          <input type="checkbox" name="notifyEmail" defaultChecked={user.notifyEmail} className="mt-1 accent-black" />
+          <span><b>📧 Email</b> <span className="ml-1 text-xs font-normal text-emerald-700">Free</span><br /><span className="text-sm text-muted">To {user.email}</span></span>
         </label>
-        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-rose has-checked:bg-rose/5">
-          <input type="checkbox" name="notifyPush" defaultChecked={user.notifyPush} className="mt-1 accent-rose" />
-          <span><b>🔔 Browser notifications</b> <span className="rounded-full bg-mint px-2 py-0.5 text-xs">Free</span><br /><span className="text-sm text-muted">On devices you turned on above</span></span>
+        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-ink">
+          <input type="checkbox" name="notifyPush" defaultChecked={user.notifyPush} className="mt-1 accent-black" />
+          <span><b>🔔 Browser notifications</b> <span className="ml-1 text-xs font-normal text-emerald-700">Free</span><br /><span className="text-sm text-muted">On devices you turned on above</span></span>
         </label>
-        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-rose has-checked:bg-rose/5">
-          <input type="checkbox" name="notifyTelegram" defaultChecked={user.notifyTelegram} className="mt-1 accent-rose" />
-          <span><b>✈️ Telegram</b> <span className="rounded-full bg-mint px-2 py-0.5 text-xs">Free</span><br /><span className="text-sm text-muted">Once connected above</span></span>
+        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-ink">
+          <input type="checkbox" name="notifyTelegram" defaultChecked={user.notifyTelegram} className="mt-1 accent-black" />
+          <span><b>✈️ Telegram</b> <span className="ml-1 text-xs font-normal text-emerald-700">Free</span><br /><span className="text-sm text-muted">Once connected above</span></span>
         </label>
-        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-rose has-checked:bg-rose/5">
-          <input type="checkbox" name="notifySms" defaultChecked={user.notifySms} className="mt-1 accent-rose" />
+        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-ink">
+          <input type="checkbox" name="notifySms" defaultChecked={user.notifySms} className="mt-1 accent-black" />
           <span><b>💬 Text message</b><br /><span className="text-sm text-muted">An SMS to your phone</span></span>
         </label>
-        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-rose has-checked:bg-rose/5">
-          <input type="checkbox" name="notifyCall" defaultChecked={user.notifyCall} className="mt-1 accent-rose" />
+        <label className="flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-ink">
+          <input type="checkbox" name="notifyCall" defaultChecked={user.notifyCall} className="mt-1 accent-black" />
           <span><b>📞 Phone call</b><br /><span className="text-sm text-muted">A short automated call on the birthday itself</span></span>
         </label>
         <div>
@@ -63,10 +63,10 @@ export function SettingsForm({
       </section>
 
       <section className="card space-y-4">
-        <h2 className="font-display text-xl font-semibold">When?</h2>
+        <h2 className="font-semibold">When?</h2>
         <div className="flex flex-wrap gap-2">
           {DAY_OPTIONS.map(([d, label]) => (
-            <label key={d} className="cursor-pointer rounded-full border border-line px-4 py-2 text-sm has-checked:border-rose has-checked:bg-rose has-checked:text-white">
+            <label key={d} className="cursor-pointer rounded-full border border-line px-4 py-2 text-sm has-checked:border-ink has-checked:bg-ink has-checked:text-white">
               <input type="checkbox" name="reminderDays" value={d} defaultChecked={user.reminderDays.includes(d)} className="sr-only" />
               {label}
             </label>

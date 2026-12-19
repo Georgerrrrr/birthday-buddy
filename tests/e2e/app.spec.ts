@@ -7,8 +7,8 @@ const user = { name: "Radeff", email: `e2e-${Date.now()}@example.com`, password:
 
 test("landing page, app manifest, icons and service worker are served", async ({ page, request }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Remember every birthday/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Start for free" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Never forget a birthday/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Get started/ }).first()).toBeVisible();
   const manifest = await (await request.get("/manifest.webmanifest")).json();
   expect(manifest.display).toBe("standalone");
   expect(manifest.icons.length).toBeGreaterThanOrEqual(3);
@@ -48,7 +48,6 @@ test.describe("signed in", () => {
   });
 
   test("add loved ones; dashboard sorts by next birthday", async ({ page }) => {
-    await page.goto("/dashboard");
     const tomorrow = daysFromNow(1);
     const week = daysFromNow(7);
     const later = daysFromNow(100);
@@ -56,16 +55,16 @@ test.describe("signed in", () => {
     await addPerson(page, { name: "Mom", relationship: "Mother", ...tomorrow, year: 1966, interests: "gardening, cooking", notes: "Loves her roses." });
     await addPerson(page, { name: "Alex", relationship: "Best friend", ...week, interests: "board games, coffee" });
 
-    const names = await page.locator("section ul li p.font-semibold").allTextContents();
+    await page.goto("/dashboard");
+    const names = await page.locator("main ul li p.font-medium").allTextContents();
     expect(names).toEqual(["Mom", "Alex", "Grandpa"]);
     await expect(page.getByText("Tomorrow")).toBeVisible();
     await expect(page.getByText("In 7 days")).toBeVisible();
-    await expect(page.getByText("2 birthdays in the next 30 days.")).toBeVisible();
   });
 
   test("rejects a date that doesn't exist", async ({ page }) => {
-    await page.goto("/dashboard");
-    const form = page.locator("#add");
+    await page.goto("/people/new");
+    const form = page.locator("main");
     await form.locator("#name").fill("Nobody");
     await form.locator("select[name=birthMonth]").selectOption("2");
     await form.locator("input[name=birthDay]").fill("30");
@@ -78,21 +77,24 @@ test.describe("signed in", () => {
     await page.getByRole("link", { name: /Mom/ }).click();
     await expect(page.getByRole("heading", { name: "Mom" })).toBeVisible();
     await page.getByRole("button", { name: "Get ideas" }).click();
-    await expect(page.getByRole("heading", { name: "🎁 Gift ideas" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Gift ideas" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Birthday wishes" })).toBeVisible();
     await expect(page.locator("text=/garden|seed|botanical|cook|apron|cookbook/i").first()).toBeVisible();
     await expect(page.getByText(/Happy birthday, Mom!/).first()).toBeVisible();
     await page.getByRole("button", { name: "New ideas" }).click();
-    await expect(page.getByRole("heading", { name: "💌 Birthday wishes" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Birthday wishes" })).toBeVisible();
   });
 
   test("edit and remove a person", async ({ page }) => {
     await page.goto("/dashboard");
     await page.getByRole("link", { name: /Grandpa/ }).click();
     await page.waitForLoadState("networkidle");
+    await page.getByText("Edit details").click();
     await page.locator("#notes").fill("Plays chess every Sunday.");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Saved.")).toBeVisible();
     await page.reload();
+    await page.getByText("Edit details").click();
     await expect(page.locator("#notes")).toHaveValue("Plays chess every Sunday.");
     await page.getByRole("button", { name: "Remove Grandpa" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);

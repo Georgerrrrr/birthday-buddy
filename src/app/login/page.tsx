@@ -8,7 +8,7 @@ export default async function LoginPage() {
   if (await getCurrentUser()) redirect("/dashboard");
   return (
     <div className="mx-auto max-w-md px-5 py-16">
-      <h1 className="font-display text-center text-4xl font-semibold">Welcome back</h1>
+      <h1 className="text-center text-2xl font-semibold">Welcome back</h1>
       <p className="mt-2 text-center text-muted">Log in to see who&apos;s celebrating soon.</p>
       <div className="card mt-8"><LoginForm /></div>
     </div>

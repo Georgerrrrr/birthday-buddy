@@ -78,7 +78,7 @@ export function InstallButton({ className = "btn-ghost", label = "Install app" }
       {help && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-4 sm:items-center" onClick={() => setHelp(false)}>
           <div role="dialog" aria-label="Install Birthday Buddy" className="card w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
-            <p className="font-display text-xl font-semibold">Add Birthday Buddy to your home screen</p>
+            <p className="text-lg font-semibold">Add Birthday Buddy to your home screen</p>
             {state === "ios" ? (
               <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted">
                 <li>Tap the <b>Share</b> button <span aria-hidden>⬆️</span> at the bottom of Safari.</li>
@@ -101,7 +101,7 @@ export function InstallButton({ className = "btn-ghost", label = "Install app" }
 
 const TABS = [
   { href: "/dashboard", label: "Birthdays", icon: "🎂" },
-  { href: "/dashboard#add", label: "Add", icon: "➕" },
+  { href: "/people/new", label: "Add", icon: "＋" },
   { href: "/settings", label: "Settings", icon: "⚙️" },
 ];
 
@@ -112,10 +112,10 @@ export function BottomNav() {
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
       <ul className="grid grid-cols-3">
         {TABS.map((t) => {
-          const active = t.href === path || (t.href === "/dashboard" && path.startsWith("/people"));
+          const active = t.href === path || (t.href === "/dashboard" && /^\/people\/\d/.test(path));
           return (
             <li key={t.label}>
-              <Link href={t.href} className={`flex flex-col items-center gap-0.5 py-2.5 text-xs font-medium ${active ? "text-rose" : "text-muted"}`}>
+              <Link href={t.href} className={`flex flex-col items-center gap-0.5 py-2.5 text-xs font-medium ${active ? "text-ink" : "text-muted"}`}>
                 <span className="text-xl leading-none" aria-hidden>{t.icon}</span>
                 {t.label}
               </Link>

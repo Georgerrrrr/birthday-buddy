@@ -33,6 +33,7 @@ export async function signup(_: FormState, formData: FormData): Promise<FormStat
       name,
       email,
       phone,
+      notifySms: Boolean(phone),
       passwordHash: await bcrypt.hash(password, 10),
       timezone: validTimezone(timezone),
     })

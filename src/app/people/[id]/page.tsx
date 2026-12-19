@@ -15,34 +15,32 @@ export default async function PersonPage({ params }: PageProps<"/people/[id]">) 
   const next = nextBirthday(person, todayIn(user.timezone));
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-10">
-      <Link href="/dashboard" className="text-sm text-muted hover:text-rose">← All birthdays</Link>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-4xl font-semibold">{person.name}</h1>
-          <p className="mt-1 text-muted">
-            {monthName(person.birthMonth)} {person.birthDay}
-            {person.birthYear ? `, ${person.birthYear}` : ""} ·{" "}
-            <b className="text-ink">{describeDaysUntil(next.daysUntil)}</b>
-            {next.turning ? ` · turning ${next.turning}` : ""}
-          </p>
-        </div>
+    <div className="mx-auto max-w-2xl px-4 py-8">
+      <Link href="/dashboard" className="text-sm text-muted hover:text-ink">← Birthdays</Link>
+      <h1 className="mt-3 text-3xl font-semibold">{person.name}</h1>
+      <p className="mt-1 text-muted">
+        {monthName(person.birthMonth)} {person.birthDay}
+        {" · "}
+        <span className={next.daysUntil <= 7 ? "font-medium text-ink" : ""}>{describeDaysUntil(next.daysUntil)}</span>
+        {next.turning ? ` · turns ${next.turning}` : ""}
+      </p>
+
+      <div className="mt-8">
+        <IdeasPanel personId={person.id} name={person.name} />
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_24rem]">
-        <IdeasPanel personId={person.id} name={person.name} />
-        <aside className="space-y-4">
-          <div className="card">
-            <h2 className="font-display text-xl font-semibold">Details</h2>
-            <div className="mt-4">
-              <PersonForm action={updateLovedOne.bind(null, person.id)} person={person} submitLabel="Save changes" />
-            </div>
-          </div>
-          <form action={deleteLovedOne.bind(null, person.id)}>
-            <button className="btn-danger w-full">Remove {person.name}</button>
-          </form>
-        </aside>
-      </div>
+      <details className="card mt-6 group">
+        <summary className="flex cursor-pointer list-none items-center justify-between font-semibold">
+          Edit details
+          <span className="text-muted transition group-open:rotate-180" aria-hidden>⌄</span>
+        </summary>
+        <div className="mt-5">
+          <PersonForm action={updateLovedOne.bind(null, person.id)} person={person} submitLabel="Save changes" />
+        </div>
+        <form action={deleteLovedOne.bind(null, person.id)} className="mt-6 border-t border-line pt-4">
+          <button className="text-sm text-red-600 hover:underline">Remove {person.name}</button>
+        </form>
+      </details>
     </div>
   );
 }

@@ -18,11 +18,11 @@ export default async function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-5 py-10">
-      <h1 className="font-display text-4xl font-semibold">Reminder settings</h1>
+      <h1 className="text-2xl font-semibold">Reminder settings</h1>
       <p className="mt-1 text-muted">Choose how and when Birthday Buddy reaches you.</p>
 
       <section className="card mt-8 space-y-3">
-        <h2 className="font-display text-xl font-semibold">Connect your devices</h2>
+        <h2 className="font-semibold">Connect your devices</h2>
         <PushConnect vapidKey={available.push ? process.env.VAPID_PUBLIC_KEY! : null} deviceCount={devices} />
         <TelegramConnect available={available.telegram} connected={Boolean(user.telegramChatId)} />
       </section>
