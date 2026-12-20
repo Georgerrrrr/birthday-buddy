@@ -167,7 +167,7 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { name: "Make reminders impossible to miss" })).toBeVisible();
     await expect(page.getByText("A long, strong vibration")).toBeVisible();
     await expect(page.getByText(/Brave on Android/)).toBeVisible();
-    await expect(page.getByText(/Flash the camera light/)).toBeVisible();
+    await expect(page.getByText(/Flash on every notification/)).toBeVisible();
   });
 
   test("the service worker asks for strong vibration, sound and stays on screen", async ({ request }) => {
