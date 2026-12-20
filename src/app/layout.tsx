@@ -10,6 +10,7 @@ import { LangSwitch } from "@/components/lang-switch";
 import { BottomNav, TopNav } from "@/components/nav";
 import { ServiceWorker } from "@/components/pwa";
 import { MusicButton } from "@/components/music-button";
+import { PushChime } from "@/components/push-chime";
 import { ThemeButton } from "@/components/theme-button";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getDict } from "@/lib/i18n/server";
@@ -88,6 +89,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {user && <BottomNav />}
           <ServiceWorker />
         </I18nProvider>
+        <PushChime />
       </body>
     </html>
   );

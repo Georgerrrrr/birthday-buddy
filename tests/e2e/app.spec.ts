@@ -162,6 +162,22 @@ test.describe("signed in", () => {
     await expect(page.getByRole("link", { name: /Grandpa/ })).toHaveCount(0);
   });
 
+  test("settings explains how to make reminders loud, and what a website can't do", async ({ page }) => {
+    await page.goto("/settings");
+    await expect(page.getByRole("heading", { name: "Make reminders impossible to miss" })).toBeVisible();
+    await expect(page.getByText("A long, strong vibration")).toBeVisible();
+    await expect(page.getByText(/Brave on Android/)).toBeVisible();
+    await expect(page.getByText(/Flash the camera light/)).toBeVisible();
+  });
+
+  test("the service worker asks for strong vibration, sound and stays on screen", async ({ request }) => {
+    const sw = await (await request.get("/sw.js")).text();
+    expect(sw).toContain("requireInteraction: true");
+    expect(sw).toContain("silent: false");
+    expect(sw).toMatch(/vibrate: \[500, 150/);
+    expect(sw).toContain("bb-chime");
+  });
+
   test("settings: SMS needs a phone number, then saves", async ({ page }) => {
     await page.goto("/settings");
     await page.locator("#phone").fill("");

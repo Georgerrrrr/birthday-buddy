@@ -20,7 +20,7 @@ export function FirstReminderPrompt({ name, email, vapidKey, demo = false }: { n
     if (demo || localStorage.getItem(KEY)) return;
     const id = window.setTimeout(() => setOpen(true), 1400); // after the confetti
     return () => window.clearTimeout(id);
-  }, []);
+  }, [demo]);
 
   if (!open)
     return demo ? (

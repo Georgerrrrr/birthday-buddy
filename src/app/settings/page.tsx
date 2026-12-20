@@ -5,6 +5,7 @@ import { pushSubscriptions } from "@/db/schema";
 import { logout } from "@/app/actions/auth";
 import { TestReminder } from "@/components/channel-connect";
 import { LanguageSegment } from "@/components/lang-switch";
+import { LoudTips } from "@/components/loud-tips";
 import { InstallButton } from "@/components/pwa";
 import { SettingsForm } from "@/components/settings-form";
 import { ThemePicker } from "@/components/theme-button";
@@ -55,6 +56,8 @@ export default async function SettingsPage() {
       <div className="mt-8">
         <TestReminder />
       </div>
+
+      <LoudTips t={t} />
 
       <section className="mt-8">
         <h2 className="text-lg font-extrabold">{t.ui.language}</h2>

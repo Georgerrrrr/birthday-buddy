@@ -1,5 +1,5 @@
 // Birthday Buddy service worker: offline support + push notifications.
-const VERSION = "bb-v2";
+const VERSION = "bb-v3";
 const OFFLINE_URL = "/offline";
 
 self.addEventListener("install", (event) => {
@@ -63,18 +63,27 @@ self.addEventListener("push", (event) => {
     data: { url: data.url || "/dashboard", wishUrl: data.wishUrl || null },
   };
   if (data.loud) {
-    // A reminder should stand out: big picture, stays until dismissed, buzz, re-alert.
+    // A reminder should stand out: big picture, stays until dismissed, long buzz, sound, re-alert.
     Object.assign(options, {
       image: data.image,
       tag: data.tag,
       renotify: Boolean(data.tag),
       requireInteraction: true,
-      vibrate: [300, 120, 300, 120, 600],
+      silent: false, // use the phone's notification sound
+      vibrate: [500, 150, 500, 150, 500, 150, 900, 250, 500, 150, 500],
       actions: (data.actions || []).slice(0, 2),
       timestamp: Date.now(),
     });
   }
-  event.waitUntil(self.registration.showNotification(data.title || "Birthday Buddy", options));
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(data.title || "Birthday Buddy", options),
+      // If the site is open on screen, add a cheerful chime of our own.
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+        for (const c of list) if (c.visibilityState === "visible") c.postMessage({ type: "bb-chime" });
+      }),
+    ]),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
