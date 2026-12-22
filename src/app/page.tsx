@@ -11,9 +11,26 @@ export default async function Landing() {
   const { t } = await getDict();
   const u = t.ui;
   const icons = [UserPlus, BellRing, Gift];
+  const site = (process.env.APP_URL ?? "https://birthdaybuddy.party").replace(/\/$/, "");
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "WebSite", name: "Birthday Buddy", url: site, description: t.home.lead },
+      {
+        "@type": "WebApplication",
+        name: "Birthday Buddy",
+        url: site,
+        applicationCategory: "LifestyleApplication",
+        operatingSystem: "Web, Android, iOS",
+        description: t.home.lead,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+      },
+    ],
+  };
 
   return (
     <div className="mx-auto max-w-5xl px-4">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <section className="grid items-center gap-10 py-12 md:grid-cols-[1.1fr_1fr] md:py-20">
         <div>
           <span className="pill">{u.landingPill}</span>

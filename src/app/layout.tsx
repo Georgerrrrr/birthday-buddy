@@ -25,9 +25,13 @@ const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin", "cyrill
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDict();
   return {
-    title: "Birthday Buddy",
+    metadataBase: new URL(process.env.APP_URL ?? "https://birthdaybuddy.party"),
+    title: { default: `Birthday Buddy - ${t.home.title}`, template: "%s | Birthday Buddy" },
     description: t.home.lead,
     applicationName: "Birthday Buddy",
+    alternates: { canonical: "/" },
+    openGraph: { type: "website", siteName: "Birthday Buddy", title: `Birthday Buddy - ${t.home.title}`, description: t.home.lead, url: "/", locale: t.home.title.startsWith("Никога") ? "bg_BG" : "en_US" },
+    twitter: { card: "summary", title: "Birthday Buddy", description: t.home.lead },
     appleWebApp: { capable: true, title: "Birthday Buddy", statusBarStyle: "default" },
     formatDetection: { telephone: false },
   };
