@@ -25,3 +25,11 @@ test("fixed and movable name days", () => {
   assert.deepEqual(nextNameDay("Цветан", t)?.date, { year: 2025, month: 4, day: 13 });
   assert.equal(nextNameDay("Zzz", t), null);
 });
+
+test("2026 movable days match the published calendar", () => {
+  const t = { year: 2026, month: 1, day: 1 };
+  assert.deepEqual(nextNameDay("Тодор", t)?.date, { year: 2026, month: 2, day: 28 });
+  assert.deepEqual(nextNameDay("Лазар", t)?.date, { year: 2026, month: 4, day: 4 });
+  assert.deepEqual(nextNameDay("Спас", t)?.date, { year: 2026, month: 5, day: 21 });
+  assert.deepEqual(nextNameDay("Живка", t)?.date, { year: 2026, month: 4, day: 17 });
+});
