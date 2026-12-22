@@ -20,6 +20,8 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
     "@libsql/client": "^0.18.0",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.45.4",
     "jose": "^6.3.1",

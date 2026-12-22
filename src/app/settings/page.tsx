@@ -1,10 +1,11 @@
 import { eq } from "drizzle-orm";
 import { ChevronRight, Smartphone } from "lucide-react";
 import { db } from "@/db";
-import { pushSubscriptions } from "@/db/schema";
+import { passkeys, pushSubscriptions } from "@/db/schema";
 import { logout } from "@/app/actions/auth";
 import { TestReminder } from "@/components/channel-connect";
 import { LanguageSegment } from "@/components/lang-switch";
+import { PasskeySettings } from "@/components/passkey";
 import { LoudTips } from "@/components/loud-tips";
 import { InstallButton } from "@/components/pwa";
 import { SettingsForm } from "@/components/settings-form";
@@ -23,6 +24,7 @@ export default async function SettingsPage() {
   const timezones = zones.includes(user.timezone) ? zones : [user.timezone, ...zones];
   const devices = await db.$count(pushSubscriptions, eq(pushSubscriptions.userId, user.id));
   const available = providers();
+  const keys = (await db.select({ id: passkeys.id, name: passkeys.name }).from(passkeys).where(eq(passkeys.userId, user.id)));
 
   return (
     <div className="mx-auto max-w-xl px-4 pt-6 pb-10">
@@ -52,6 +54,8 @@ export default async function SettingsPage() {
           }}
         />
       </div>
+
+      <PasskeySettings items={keys} />
 
       <div className="mt-8">
         <TestReminder />
