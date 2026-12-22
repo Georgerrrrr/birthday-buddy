@@ -282,10 +282,10 @@ test.describe("signed in", () => {
     await page.goto("/login");
     await page.locator("#email").fill(user.email);
     await page.locator("#password").fill("wrong-password");
-    await page.getByRole("button", { name: "Log in" }).click();
+    await page.getByRole("button", { name: "Log in", exact: true }).click();
     await expect(page.getByText("Wrong email or password.")).toBeVisible();
     await page.locator("#password").fill(user.password);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await page.getByRole("button", { name: "Log in", exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard/);
     await page.goto("/settings");
     await page.getByRole("button", { name: "Log out" }).click();
