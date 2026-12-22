@@ -204,7 +204,7 @@ const en = {
     how: [
       "Phone contacts: open Contacts, Share or Export, and save as a .vcf file.",
       "Google Calendar or Google Contacts: Export gives you .ics or .csv. The \"Birthdays\" calendar works too.",
-      "Facebook: it does not let any app read friends' birthdays. Its own \"Events\" export, or a Facebook birthdays calendar file (.ics) from a browser extension, works here.",
+      "Facebook: it does not let any app read friends' birthdays. A birthdays calendar file (.ics) saved with a browser extension works here.",
     ] as string[],
     privacy: "The file is read in your browser. Only the people you tick are saved.",
     none: "No birthdays found in this file.",
@@ -569,7 +569,7 @@ const bg: Dict = {
     how: [
       "Контакти в телефона: отвори Контакти, Сподели или Експортирай и запази като .vcf файл.",
       "Google Календар или Google Контакти: Експортът дава .ics или .csv. Календарът „Рождени дни“ също става.",
-      "Facebook: не позволява на приложения да четат рождените дни на приятелите. Работи файл с календар на рождените дни (.ics), изтеглен с разширение за браузър.",
+      "Facebook: не позволява на приложения да четат рождените дни на приятелите. Работи файл с календар на рождените дни (.ics), запазен с разширение за браузър.",
     ],
     privacy: "Файлът се чете в браузъра ти. Записват се само хората, които отметнеш.",
     none: "В този файл не са намерени рождени дни.",

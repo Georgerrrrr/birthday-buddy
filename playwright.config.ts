@@ -50,7 +50,7 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], timezoneId: "Europe/Sofia" }, testMatch: /(app|bulgarian|google|push-image)\.spec/ },
-    { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /mobile\.spec/ },
+    { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /(mobile|import)\.spec/ },
   ],
   webServer: [
     { command: "node tests/e2e/mock-providers.cjs", port: 4011, reuseExistingServer: false },
