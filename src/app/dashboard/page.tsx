@@ -1,5 +1,9 @@
 import { Cake, ChevronRight, Gift, MessageCircleHeart } from "lucide-react";
 import Link from "next/link";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { passkeys } from "@/db/schema";
+import { PasskeyPrompt } from "@/components/passkey";
 import { Confetti } from "@/components/confetti";
 import { FirstReminderPrompt } from "@/components/first-reminder";
 import { providers } from "@/lib/notify";
@@ -25,6 +29,7 @@ export default async function Home({ searchParams }: PageProps<"/dashboard">) {
   const people = (await listLovedOnes(user.id))
     .map((p) => ({ ...p, next: nextBirthday(p, today) }))
     .sort((a, b) => a.next.daysUntil - b.next.daysUntil);
+  const hasPasskey = (await db.$count(passkeys, eq(passkeys.userId, user.id))) > 0;
   const first = people[0];
   const vapidKey = providers().push ? (process.env.VAPID_PUBLIC_KEY ?? null) : null;
   const newcomer = typeof added === "string" ? people.filter((p) => p.name === added).sort((a, b) => b.id - a.id)[0] : undefined;
@@ -42,6 +47,7 @@ export default async function Home({ searchParams }: PageProps<"/dashboard">) {
   return (
     <div className="mx-auto max-w-2xl px-4 pt-6 pb-10">
       <title>{`${t.ui.home} · Birthday Buddy`}</title>
+      {!hasPasskey && <PasskeyPrompt />}
       {newcomer && (
         <>
           <Confetti />

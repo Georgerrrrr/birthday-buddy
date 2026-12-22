@@ -95,3 +95,18 @@ export const reminderLog = sqliteTable(
 
 export type User = typeof users.$inferSelect;
 export type LovedOne = typeof lovedOnes.$inferSelect;
+
+// Passkeys (fingerprint / Face ID / Windows Hello). One row per device credential.
+export const passkeys = sqliteTable("passkeys", {
+  id: text("id").primaryKey(), // credential id, base64url
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  publicKey: text("public_key").notNull(), // base64url
+  counter: integer("counter").notNull().default(0),
+  transports: text("transports").notNull().default(""), // comma separated
+  name: text("name").notNull().default(""),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
