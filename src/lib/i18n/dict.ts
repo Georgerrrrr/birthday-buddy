@@ -310,6 +310,10 @@ const en = {
   } as Record<string, string>,
   reminder: {
     when: (d: number) => (d === 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days`),
+    ndSubject: (n: string, when: string) => `🌸 ${n}'s name day is ${when}`,
+    ndText: (u: string, n: string, title: string, when: string) => `Hi ${u}! ${n}'s name day (${title}) is ${when}. A short message or call means a lot.`,
+    ndSpoken: (u: string, n: string, when: string) => `Hello ${u}, this is Birthday Buddy. ${n}'s name day is ${when}.`,
+    ndLabel: (title: string, d: string, when: string) => `Name day: ${title}, ${d} · ${when}`,
     subjectToday: (n: string) => `🎉 It's ${n}'s birthday today!`,
     subject: (n: string, when: string) => `🎂 ${n}'s birthday is ${when}`,
     turning: (a: number) => `, turning ${a}`,
@@ -656,6 +660,10 @@ const bg: Dict = {
   },
   reminder: {
     when: (d) => (d === 0 ? "днес" : d === 1 ? "утре" : `след ${d} дни`),
+    ndSubject: (n, when) => `🌸 Имен ден на ${n} е ${when}`,
+    ndText: (u, n, title, when) => `Здравей, ${u}! Имен ден на ${n} (${title}) е ${when}. Едно кратко съобщение или обаждане означава много.`,
+    ndSpoken: (u, n, when) => `Здравей, ${u}, обажда се Birthday Buddy. Имен ден на ${n} е ${when}.`,
+    ndLabel: (title, d, when) => `Имен ден: ${title}, ${d} · ${when}`,
     subjectToday: (n) => `🎉 Днес е рожденият ден на ${n}!`,
     subject: (n, when) => `🎂 Рожденият ден на ${n} е ${when}`,
     turning: (a) => ` и навършва ${a}`,
