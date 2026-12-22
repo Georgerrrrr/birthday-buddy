@@ -41,6 +41,8 @@ export function JoinForm({ code, inviterName }: { code: string; inviterName: str
         <DatePicker name={nm} />
         {(err("birthDay") || err("birthMonth")) && <p className="error">{err("birthDay") ?? g.errors.checkDate}</p>}
       </div>
+      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" />
+      {state?.message === "tooMany" && <p className="error">{t.tooMany}</p>}
       {state?.message === "notFound" && <p className="error">{t.notFound}</p>}
       <button className="btn-primary h-[54px] w-full text-base" disabled={pending}>{pending ? t.sending : t.send}</button>
       <p className="text-center text-xs text-muted">{t.privacy}</p>

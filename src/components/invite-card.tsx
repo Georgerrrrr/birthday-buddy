@@ -2,7 +2,7 @@
 
 import { Check, Copy, MessageCircle, Share2, UserPlus } from "lucide-react";
 import { startTransition, useActionState, useState } from "react";
-import { saveOwnBirthday } from "@/app/actions/invite";
+import { regenerateInviteLink, saveOwnBirthday } from "@/app/actions/invite";
 import { DatePicker } from "@/components/date-wheel";
 import { useLocale } from "@/lib/i18n/client";
 import { inviteDicts } from "@/lib/i18n/invite";
@@ -80,6 +80,15 @@ export function InviteCard({ origin, code, userName, birthday }: {
             <Share2 size={18} aria-hidden />{t.facebook}
           </a>
         </div>
+      )}
+      {ready && (
+        <button
+          type="button"
+          className="mt-3 text-xs text-muted underline"
+          onClick={() => { if (window.confirm(t.newLinkHint)) startTransition(() => regenerateInviteLink()); }}
+        >
+          {t.newLink}
+        </button>
       )}
     </section>
   );
