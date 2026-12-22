@@ -8,6 +8,8 @@ export function GET() {
 
 ## Pages
 - [Home](${base}/): what the service does and how it works
+- [Birthday wishes](${base}/wishes): ready-to-send wishes by recipient
+- [Gift ideas](${base}/gift-ideas): gift ideas by recipient
 - [Sign up](${base}/signup): create a free account
 - [Privacy](${base}/privacy): how data is handled
 - [Terms](${base}/terms): terms of use

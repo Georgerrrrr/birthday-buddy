@@ -86,6 +86,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 py-6 text-sm text-muted">
               <span>© {new Date().getFullYear()} Birthday Buddy</span>
               {!user && <Link href="/login" className="hover:text-ink sm:hidden">{t.nav.login}</Link>}
+              <Link href="/wishes" className="hover:text-ink">{locale === "bg" ? "Пожелания" : "Wishes"}</Link>
+              <Link href="/gift-ideas" className="hover:text-ink">{locale === "bg" ? "Идеи за подарък" : "Gift ideas"}</Link>
               <Link href="/privacy" className="hover:text-ink">{t.nav.privacy}</Link>
               <Link href="/terms" className="hover:text-ink">{t.nav.terms}</Link>
             </div>
