@@ -1,7 +1,8 @@
 "use server";
 
-import { eq } from "drizzle-orm";
-import { cookies } from "next/headers";
+import { randomBytes } from "node:crypto";
+import { and, eq, gt, sql } from "drizzle-orm";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/db";
@@ -24,9 +25,30 @@ export async function saveOwnBirthday(_: FormState, formData: FormData): Promise
 }
 
 /** Public form on /join/<code>: a friend leaves their name and birthday for the inviter. No account needed. */
+const hits = new Map<string, number[]>();
+/** Simple per-visitor limit: 8 submissions an hour. */
+function tooMany(key: string) {
+  const now = Date.now();
+  const list = (hits.get(key) ?? []).filter((t) => now - t < 3_600_000);
+  list.push(now);
+  hits.set(key, list);
+  if (hits.size > 5000) hits.clear();
+  return list.length > 8;
+}
+
 export async function joinViaInvite(code: string, _: FormState, formData: FormData): Promise<FormState> {
   const inviter = await findInviter(code);
   if (!inviter) return { message: "notFound" };
+  // Spam guards: hidden field only bots fill, a limit per visitor, and a cap on new entries per inviter.
+  if (formData.get("website")) return { ok: true, message: "done" };
+  const h = await headers();
+  const ip = (h.get("cf-connecting-ip") ?? h.get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
+  if (tooMany(ip)) return { message: "tooMany" };
+  const recent = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(lovedOnes)
+    .where(and(eq(lovedOnes.userId, inviter.id), gt(lovedOnes.createdAt, new Date(Date.now() - 3_600_000))));
+  if (Number(recent[0]?.n ?? 0) >= 20) return { message: "tooMany" };
   const parsed = JoinSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors };
   const { locale } = await getDict();
@@ -50,4 +72,11 @@ export async function addEachOther(code: string): Promise<FormState> {
   await connectFriends(user, inviter, undefined, inviteDicts[locale].who);
   revalidatePath("/dashboard");
   return { ok: true, message: "added" };
+}
+
+/** New link: the old one stops working at once. */
+export async function regenerateInviteLink() {
+  const user = await requireUser();
+  await db.update(users).set({ inviteCode: randomBytes(6).toString("base64url") }).where(eq(users.id, user.id));
+  revalidatePath("/dashboard");
 }

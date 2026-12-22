@@ -41,4 +41,15 @@ test("invite link: friend leaves a birthday, signs up, and both end up in each o
   expect(Number(n.rows[0].c)).toBe(2);
   const dup = await db().execute({ sql: "select count(*) c from loved_ones where name='Petya Friend'", args: [] });
   expect(Number(dup.rows[0].c)).toBe(1);
+
+  // A new link kills the old one.
+  a.on("dialog", (d) => d.accept());
+  await a.getByRole("button", { name: "Get a new link" }).click();
+  await expect.poll(async () => {
+    const r = await db().execute({ sql: "select invite_code from users where email=?", args: [inviter.email] });
+    return String(r.rows[0].invite_code) !== code;
+  }).toBe(true);
+  const c = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+  await c.goto(`/en/join/${code}`);
+  await expect(c.getByText("doesn't work any more")).toBeVisible();
 });
