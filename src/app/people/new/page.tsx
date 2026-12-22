@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { addLovedOne } from "@/app/actions/people";
 import { PersonForm } from "@/components/person-form";
 import { requireUser } from "@/lib/dal";
@@ -13,6 +14,7 @@ export default async function NewPerson() {
       <div className="mt-6">
         <PersonForm action={addLovedOne} defaultRemindDays={user.reminderDays} />
       </div>
+      <Link href="/people/import" className="btn-ghost mt-6">{t.importer.link}</Link>
     </div>
   );
 }

@@ -160,3 +160,29 @@ export async function setPersonRemindDays(id: number, days: number[]): Promise<{
   revalidatePath(`/people/${id}`);
   return { ok: true };
 }
+
+/** Adds the ticked people from an import. Skips anyone already there with the same name and day. */
+export async function importLovedOnes(
+  items: { name: string; month: number; day: number; year: number | null }[],
+): Promise<{ added: number }> {
+  const user = await requireUser();
+  const existing = await db.query.lovedOnes.findMany({ where: eq(lovedOnes.userId, user.id) });
+  const have = new Set(existing.map((p) => `${p.name.toLowerCase()}|${p.birthMonth}|${p.birthDay}`));
+  const rows: (typeof lovedOnes.$inferInsert)[] = [];
+  for (const it of items.slice(0, 500)) {
+    const parsed = LovedOneSchema.safeParse({
+      name: it.name,
+      birthMonth: it.month,
+      birthDay: it.day,
+      birthYear: it.year ?? "",
+    });
+    if (!parsed.success) continue;
+    const k = `${parsed.data.name.toLowerCase()}|${parsed.data.birthMonth}|${parsed.data.birthDay}`;
+    if (have.has(k)) continue;
+    have.add(k);
+    rows.push({ ...parsed.data, userId: user.id });
+  }
+  if (rows.length) await db.insert(lovedOnes).values(rows);
+  revalidatePath("/dashboard");
+  return { added: rows.length };
+}
