@@ -13,6 +13,7 @@ import {
 } from "./birthdays";
 import { deliver, userChannels } from "./notify";
 import { dicts } from "./i18n/dict";
+import { nextNameDay } from "./namedays";
 
 /** Reminders go out from this local hour onwards, so nobody is called at midnight. */
 const SEND_FROM_HOUR = Number(process.env.REMINDER_HOUR ?? 9);
@@ -59,6 +60,7 @@ export async function runReminders(now: Date = new Date()): Promise<RunResult> {
     for (const person of people) {
       const b = nextBirthday(person, today);
       const personDays = person.remindDays ? parseReminderDays(person.remindDays) : days;
+      await sendNameDay(user, person, today, personDays, b.date, result);
       if (!personDays.includes(b.daysUntil)) continue;
 
       const channels = await userChannels(user, { onTheDay: b.daysUntil === 0 });
@@ -94,4 +96,43 @@ export async function runReminders(now: Date = new Date()): Promise<RunResult> {
     }
   }
   return result;
+}
+
+/**
+ * Name day reminders: the day before and on the day itself (when those are among the
+ * person's reminder days). Logged with daysBefore + 1000 so they never clash with birthday rows.
+ */
+async function sendNameDay(
+  user: User,
+  person: LovedOne,
+  today: ReturnType<typeof todayIn>,
+  personDays: number[],
+  birthday: UpcomingBirthday["date"],
+  result: RunResult,
+) {
+  const nd = nextNameDay(person.name, today);
+  if (!nd || nd.daysUntil > 1 || !personDays.includes(nd.daysUntil)) return;
+  if (formatDate(nd.date) === formatDate(birthday)) return; // already covered by the birthday reminder
+  const r = dicts[user.locale].reminder;
+  const when = r.when(nd.daysUntil);
+  const msg = {
+    subject: r.ndSubject(person.name, when),
+    text: r.ndText(user.name, person.name, nd.title, when),
+    spoken: r.ndSpoken(user.name, person.name, when),
+    url: `${process.env.APP_URL ?? "http://localhost:3000"}/people/${person.id}`,
+  };
+  const channels = (await userChannels(user, { onTheDay: false })).filter((c) => c !== "sms" && c !== "call");
+  for (const channel of channels) {
+    const key = { lovedOneId: person.id, birthdayDate: formatDate(nd.date), daysBefore: nd.daysUntil + 1000, channel };
+    const claimed = await db.insert(reminderLog).values(key).onConflictDoNothing().returning({ id: reminderLog.id });
+    if (claimed.length === 0) { result.skipped++; continue; }
+    try {
+      await deliver(user, channel, msg);
+      result.sent++;
+    } catch (err) {
+      console.error(`Name day ${channel} for loved one ${person.id} failed`, err);
+      await db.delete(reminderLog).where(eq(reminderLog.id, claimed[0].id));
+      result.failed++;
+    }
+  }
 }

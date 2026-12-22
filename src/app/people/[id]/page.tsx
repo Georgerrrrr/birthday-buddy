@@ -7,6 +7,7 @@ import { PersonForm } from "@/components/person-form";
 import { AboutCard, IdeasHub, PersonTabs, PlanCard, PrepChecklist, RemindCard } from "@/components/person-hub";
 import { nextBirthday, parseReminderDays, todayIn } from "@/lib/birthdays";
 import { getLovedOne, requireUser } from "@/lib/dal";
+import { nextNameDay } from "@/lib/namedays";
 import { getDict } from "@/lib/i18n/server";
 import { builtinIdeas } from "@/lib/ideas-builtin";
 
@@ -18,6 +19,7 @@ export default async function PersonPage({ params }: PageProps<"/people/[id]">) 
   const person = await getLovedOne(user.id, id);
   if (!person) notFound();
   const next = nextBirthday(person, todayIn(user.timezone));
+  const nameDay = nextNameDay(person.name, todayIn(user.timezone));
   const remindDays = parseReminderDays(person.remindDays ?? user.reminderDays);
   const ideas = await withLinks(
     {
@@ -52,6 +54,12 @@ export default async function PersonPage({ params }: PageProps<"/people/[id]">) 
           </p>
         </div>
       </div>
+
+      {nameDay && (
+        <p className="mt-3 rounded-card bg-surface px-4 py-2 text-sm font-semibold" data-testid="name-day">
+          🌸 {t.reminder.ndLabel(nameDay.title, shortDate(locale, nameDay.date.month, nameDay.date.day), t.reminder.when(nameDay.daysUntil))}
+        </p>
+      )}
 
       <section id="countdown" className="mt-5 rounded-card bg-hero px-6 py-5 text-on-hero" aria-live="polite">
         {isToday ? (
