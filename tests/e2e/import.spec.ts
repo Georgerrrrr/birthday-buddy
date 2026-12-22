@@ -1,3 +1,4 @@
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 
 test("phone: import birthdays from vcf, ics and csv in Bulgarian", async ({ page, context, baseURL }) => {
@@ -13,14 +14,14 @@ test("phone: import birthdays from vcf, ics and csv in Bulgarian", async ({ page
   await page.getByRole("link", { name: "Внеси от телефон или календар" }).click();
   await expect(page.getByRole("heading", { name: "Внеси рождени дни" })).toBeVisible();
 
-  const file = (name: string) => `/tmp/imp/${name}`;
+  const file = (name: string) => path.join(__dirname, "..", "fixtures", "import", name);
   await page.locator('input[type=file]').setInputFiles(file("c.vcf"));
   await expect(page.getByText("Намерени са 2 рождени дни")).toBeVisible();
   await expect(page.getByText("Иван Петров")).toBeVisible();
   await expect(page.getByText("04.03", { exact: true })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  await page.screenshot({ path: "/tmp/imp/phone-list.png" });
+  
   await page.getByRole("checkbox").nth(2).uncheck(); // Мария off (sorted: all, Иван, Мария)
   await page.getByRole("button", { name: "Добави избраните (1)" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
