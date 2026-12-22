@@ -14,9 +14,11 @@
    Ако пише „Out of host capacity“, опитай друг availability domain или пробвай пак след час.
 2. **Тунелът.** Cloudflare Zero Trust > Networks > Tunnels > Create a tunnel > Cloudflared. Наречи го `birthday-server`, копирай **токена**.
    В „Public hostname“ добави `birthdaybuddy.party` към `http://app:3000`. (Първо за проба сложи `test.birthdaybuddy.party`.)
-3. **Тайните.** От компютъра копирай на сървъра два файла:
-   `C:\claude\birthday-buddy\.env` като `~/birthday-buddy/.env` и файл `~/birthday-buddy/deploy/free-server/.env` с един ред `TUNNEL_TOKEN=...`.
-4. **Пускане.** На сървъра: `curl -fsSL https://raw.githubusercontent.com/Georgerrrrr/birthday-buddy/claude/project-thread-maqksn/deploy/free-server/setup.sh -o setup.sh && bash setup.sh` (репото е частно: по-лесно е да го качиш с `scp`; вж. долу).
+3. **Файловете.** На компютъра, в PowerShell (замени `IP` с адреса на сървъра):
+   `tar --exclude=node_modules --exclude=.next --exclude=local.db* -czf bb.tgz -C C:\claude birthday-buddy`
+   `scp bb.tgz ubuntu@IP:~` (ключът е от стъпка 1). В пакета е и `.env` с тайните: не го качвай никъде другаде.
+   После на сървъра: `tar xzf bb.tgz`, и сложи файл `~/birthday-buddy/deploy/free-server/.env` с един ред: `TUNNEL_TOKEN=...`.
+4. **Пускане.** На сървъра: `bash ~/birthday-buddy/deploy/free-server/setup.sh`. Инсталира Docker, пуска сайта и тунела и слага нощно копие на базата.
 5. **Данните.** Спри сайта на компютъра. Копирай `C:\claude\birthday-buddy\local.db` в `~/local.db` на сървъра и пусни `bash ~/birthday-buddy/deploy/free-server/restore-db.sh`.
 6. **Превключване.** В тунела `birthday-server` смени хоста от `test.` на `birthdaybuddy.party`. Проверка: сайтът се отваря, вход, пробно напомняне.
 7. **Компютърът** вече може да е изключен. Не пускай там програмата пак: ако работи на две места, напомнянията ще се пращат два пъти.

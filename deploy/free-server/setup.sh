@@ -20,8 +20,10 @@ if ! swapon --show | grep -q .; then
 fi
 
 echo "==> Code"
-[ -d "$DIR/.git" ] || git clone --branch "$BRANCH" "$REPO" "$DIR"
-cd "$DIR" && git fetch -q origin "$BRANCH" && git checkout -q "$BRANCH" && git pull -q --ff-only origin "$BRANCH"
+# The repo is private: the project folder is normally copied here from the PC (see README).
+[ -d "$DIR" ] || git clone --branch "$BRANCH" "$REPO" "$DIR"
+cd "$DIR"
+git pull -q --ff-only origin "$BRANCH" 2>/dev/null || echo "(not updating from GitHub; using the copied files)"
 
 echo "==> Secrets"
 for f in "$DIR/.env" "$DIR/deploy/free-server/.env"; do
