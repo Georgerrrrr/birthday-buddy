@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { Manrope, Nunito, Rubik } from "next/font/google";
 import { Bell, Cake } from "lucide-react";
 import { eq } from "drizzle-orm";
@@ -23,13 +24,18 @@ const rubik = Rubik({ variable: "--font-rubik", subsets: ["latin", "cyrillic"], 
 const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin", "cyrillic"], weight: ["400", "600", "700", "800"], preload: false });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDict();
+  const { t, locale } = await getDict();
+  const h = await headers();
+  const path = h.get("x-site-path") ?? "/";
+  const pub = ["/", "/wishes", "/gift-ideas", "/privacy", "/terms"].includes(path);
+  const lp = (l: string) => (path === "/" ? `/${l}` : `/${l}${path}`);
+  const forced = h.get("x-site-locale");
   return {
+    ...(pub ? { alternates: { canonical: forced ? lp(locale) : path, languages: { bg: lp("bg"), en: lp("en"), "x-default": path } } } : {}),
     metadataBase: new URL(process.env.APP_URL ?? "https://birthdaybuddy.party"),
     title: { default: `Birthday Buddy - ${t.home.title}`, template: "%s | Birthday Buddy" },
     description: t.home.lead,
     applicationName: "Birthday Buddy",
-    alternates: { canonical: "/" },
     openGraph: { type: "website", siteName: "Birthday Buddy", title: `Birthday Buddy - ${t.home.title}`, description: t.home.lead, url: "/", locale: t.home.title.startsWith("Никога") ? "bg_BG" : "en_US" },
     twitter: { card: "summary", title: "Birthday Buddy", description: t.home.lead },
     appleWebApp: { capable: true, title: "Birthday Buddy", statusBarStyle: "default" },

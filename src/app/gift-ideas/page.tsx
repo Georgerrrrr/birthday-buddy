@@ -5,7 +5,7 @@ import { giftIdeas as pages } from "@/lib/content";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await getDict();
-  return { title: pages[locale].title, description: pages[locale].description, alternates: { canonical: "/gift-ideas" } };
+  return { title: pages[locale].title, description: pages[locale].description };
 }
 
 export default async function Page() {

@@ -1,14 +1,24 @@
 import type { MetadataRoute } from "next";
 
 const base = (process.env.APP_URL ?? "https://birthdaybuddy.party").replace(/\/$/, "");
+const pages: [string, MetadataRoute.Sitemap[number]["changeFrequency"], number][] = [
+  ["", "weekly", 1],
+  ["/wishes", "monthly", 0.8],
+  ["/gift-ideas", "monthly", 0.8],
+  ["/privacy", "yearly", 0.2],
+  ["/terms", "yearly", 0.2],
+];
 
+// Every page is listed once per language, each pointing at its translation (hreflang).
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
-  return [
-    { url: `${base}/`, lastModified: now, changeFrequency: "weekly", priority: 1 },
-    { url: `${base}/wishes`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/gift-ideas`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
-    { url: `${base}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
-  ];
+  return pages.flatMap(([p, changeFrequency, priority]) =>
+    (["bg", "en"] as const).map((l) => ({
+      url: `${base}/${l}${p}`,
+      lastModified: now,
+      changeFrequency,
+      priority,
+      alternates: { languages: { bg: `${base}/bg${p}`, en: `${base}/en${p}` } },
+    })),
+  );
 }
