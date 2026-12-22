@@ -8,6 +8,8 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { createSession, deleteSession } from "@/lib/session";
 import { getLocale } from "@/lib/i18n/server";
+import { acceptPendingInvite } from "@/lib/invite";
+import { inviteDicts } from "@/lib/i18n/invite";
 import { LoginSchema, SignupSchema, type FormState } from "@/lib/validation";
 
 function validTimezone(tz: string | undefined) {
@@ -42,6 +44,7 @@ export async function signup(_: FormState, formData: FormData): Promise<FormStat
     .returning({ id: users.id });
 
   await createSession(user.id);
+  await acceptPendingInvite(user.id, inviteDicts[await getLocale()].who);
   redirect("/dashboard?welcome=1");
 }
 

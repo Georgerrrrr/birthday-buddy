@@ -12,6 +12,12 @@ export const users = sqliteTable("users", {
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   googleId: text("google_id").unique(),
+  /** Own birthday (needed to invite friends: they get you added automatically). */
+  birthMonth: integer("birth_month"),
+  birthDay: integer("birth_day"),
+  birthYear: integer("birth_year"),
+  /** Secret-ish code in the personal "When is your birthday?" link. */
+  inviteCode: text("invite_code").unique(),
   phone: text("phone"), // E.164, e.g. +359888123456
   timezone: text("timezone").notNull().default("UTC"),
   locale: text("locale", { enum: ["en", "bg"] }).notNull().default("en"),
@@ -37,6 +43,8 @@ export const lovedOnes = sqliteTable("loved_ones", {
   userId: integer("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
+  /** Set when this person has an account of their own (joined through an invite link). */
+  linkedUserId: integer("linked_user_id").references(() => users.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   relationship: text("relationship").notNull().default(""),
   birthMonth: integer("birth_month").notNull(), // 1-12
