@@ -7,6 +7,8 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { exchangeCode } from "@/lib/google";
 import { getLocale } from "@/lib/i18n/server";
+import { acceptPendingInvite } from "@/lib/invite";
+import { inviteDicts } from "@/lib/i18n/invite";
 import { createSession } from "@/lib/session";
 
 const COOKIE = "bb_google";
@@ -62,6 +64,7 @@ export async function GET(req: NextRequest) {
       isNew = true;
     }
     await createSession(user.id);
+    if (isNew) await acceptPendingInvite(user.id, inviteDicts[await getLocale()].who);
     return NextResponse.redirect(new URL(isNew ? "/dashboard?welcome=1" : "/dashboard", base));
   } catch (err) {
     console.error("[google sign-in]", err);

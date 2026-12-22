@@ -28,7 +28,7 @@ export const LoginSchema = z.object({
   password: z.string().min(1, { error: "passwordRequired" }),
 });
 
-export const LovedOneSchema = z
+const LovedOneBase = z
   .object({
     name: z.string().trim().min(1, { error: "nameRequired" }).max(100),
     relationship: z.string().trim().max(50).default(""),
@@ -47,11 +47,17 @@ export const LovedOneSchema = z
         const days = [...new Set(v.split(",").map((x) => Number(x.trim())).filter((n) => Number.isInteger(n) && n >= 0 && n <= 60))];
         return days.length ? days.sort((a, b) => b - a).join(",") : null;
       }),
-  })
-  .refine(
-    (v) => v.birthDay <= [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][v.birthMonth - 1],
-    { error: "dayInvalid", path: ["birthDay"] },
-  );
+  });
+
+const dayFits = (v: { birthMonth: number; birthDay: number }) =>
+  v.birthDay <= [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][v.birthMonth - 1];
+const dayInvalid = { error: "dayInvalid", path: ["birthDay"] };
+
+export const LovedOneSchema = LovedOneBase.refine(dayFits, dayInvalid);
+/** Name and birthday only: used by the public invite form. */
+export const JoinSchema = LovedOneBase.pick({ name: true, birthMonth: true, birthDay: true, birthYear: true }).refine(dayFits, dayInvalid);
+/** A person's own birthday. */
+export const BirthdaySchema = LovedOneBase.pick({ birthMonth: true, birthDay: true, birthYear: true }).refine(dayFits, dayInvalid);
 
 export const SettingsSchema = z.object({
   phone: PhoneSchema,
