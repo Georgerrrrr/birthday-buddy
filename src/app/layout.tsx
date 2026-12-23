@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t, locale } = await getDict();
   const h = await headers();
   const path = h.get("x-site-path") ?? "/";
-  const pub = ["/", "/wishes", "/gift-ideas", "/privacy", "/terms"].includes(path);
+  const pub = ["/", "/wishes", "/gift-ideas", "/namedays", "/privacy", "/terms"].includes(path);
   const lp = (l: string) => (path === "/" ? `/${l}` : `/${l}${path}`);
   const forced = h.get("x-site-locale");
   return {
@@ -95,6 +95,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <span>© {new Date().getFullYear()} Birthday Buddy</span>
               {!user && <Link href="/login" className="hover:text-ink sm:hidden">{t.nav.login}</Link>}
               <Link href="/wishes" className="hover:text-ink">{locale === "bg" ? "Пожелания" : "Wishes"}</Link>
+              <Link href="/namedays" className="hover:text-ink">{locale === "bg" ? "Именни дни" : "Name days"}</Link>
               <Link href="/gift-ideas" className="hover:text-ink">{locale === "bg" ? "Идеи за подарък" : "Gift ideas"}</Link>
               <Link href="/privacy" className="hover:text-ink">{t.nav.privacy}</Link>
               <Link href="/terms" className="hover:text-ink">{t.nav.terms}</Link>

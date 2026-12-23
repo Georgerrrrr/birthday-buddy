@@ -5,6 +5,7 @@ const pages: [string, MetadataRoute.Sitemap[number]["changeFrequency"], number][
   ["", "weekly", 1],
   ["/wishes", "monthly", 0.8],
   ["/gift-ideas", "monthly", 0.8],
+  ["/namedays", "monthly", 0.8],
   ["/privacy", "yearly", 0.2],
   ["/terms", "yearly", 0.2],
 ];
