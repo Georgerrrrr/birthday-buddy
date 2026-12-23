@@ -14,6 +14,31 @@ import {
 import { deliver, userChannels } from "./notify";
 import { dicts } from "./i18n/dict";
 import { nextNameDay } from "./namedays";
+import { seenDicts } from "./i18n/seen";
+import { isSeen, seenKey, seenToken } from "./seen";
+
+/**
+ * Repeat reminders: for the day before and the birthday itself, if the person has not pressed
+ * "Seen", we remind again later the same day (user's local time), then stop. Free channels only.
+ * Only the latest round that is due is sent, so a late server never sends two at once.
+ */
+export const REPEAT_ROUNDS = [
+  { hour: 13, channels: ["push", "telegram"] },
+  { hour: 17, channels: ["email", "push", "telegram"] },
+  { hour: 20, channels: ["push", "telegram"] },
+] as const;
+const REPEAT_DAYS = [0, 1];
+const REPEAT_LAST_HOUR = 22;
+
+/** Which repeat round (1-based) is due at this local hour, or 0 for none. */
+export function repeatRoundFor(hour: number): number {
+  if (hour >= REPEAT_LAST_HOUR) return 0;
+  let round = 0;
+  REPEAT_ROUNDS.forEach((r, i) => {
+    if (hour >= r.hour) round = i + 1;
+  });
+  return round;
+}
 
 /** Reminders go out from this local hour onwards, so nobody is called at midnight. */
 const SEND_FROM_HOUR = Number(process.env.REMINDER_HOUR ?? 9);
@@ -62,10 +87,12 @@ export async function runReminders(now: Date = new Date()): Promise<RunResult> {
       const personDays = person.remindDays ? parseReminderDays(person.remindDays) : days;
       await sendNameDay(user, person, today, personDays, b.date, result);
       if (!personDays.includes(b.daysUntil)) continue;
+      await sendRepeat(user, person, b, hourIn(user.timezone, now), result);
 
       const channels = await userChannels(user, { onTheDay: b.daysUntil === 0 });
+      const seenUrl = `${process.env.APP_URL ?? "http://localhost:3000"}/seen/${seenToken(person.id, seenKey(formatDate(b.date), b.daysUntil))}`;
 
-      const msg = composeReminder(user, person, b);
+      const msg = { ...composeReminder(user, person, b), seenUrl };
       for (const channel of channels) {
         const key = {
           lovedOneId: person.id,
@@ -131,6 +158,46 @@ async function sendNameDay(
       result.sent++;
     } catch (err) {
       console.error(`Name day ${channel} for loved one ${person.id} failed`, err);
+      await db.delete(reminderLog).where(eq(reminderLog.id, claimed[0].id));
+      result.failed++;
+    }
+  }
+}
+
+/** The "you have not pressed Seen yet" reminders. */
+async function sendRepeat(user: User, person: LovedOne, b: UpcomingBirthday, hour: number, result: RunResult) {
+  const round = repeatRoundFor(hour);
+  if (!round || !REPEAT_DAYS.includes(b.daysUntil)) return;
+  const date = formatDate(b.date);
+  // Only repeat what we really sent: the first reminder of the day must have gone out.
+  const first = await db
+    .select({ id: reminderLog.id })
+    .from(reminderLog)
+    .where(and(eq(reminderLog.lovedOneId, person.id), eq(reminderLog.birthdayDate, date), eq(reminderLog.daysBefore, b.daysUntil)))
+    .limit(1);
+  if (!first.length || (await isSeen(person.id, seenKey(date, b.daysUntil)))) return;
+
+  const t = seenDicts[user.locale];
+  const allowed: readonly string[] = REPEAT_ROUNDS[round - 1].channels;
+  const channels = (await userChannels(user, { onTheDay: false })).filter((c) => allowed.includes(c));
+  const url = `${process.env.APP_URL ?? "http://localhost:3000"}/people/${person.id}`;
+  const msg = {
+    subject: t.repeatSubject(person.name, b.daysUntil),
+    text: t.repeatText(user.name, person.name, b.daysUntil),
+    spoken: "",
+    url,
+    seenUrl: `${process.env.APP_URL ?? "http://localhost:3000"}/seen/${seenToken(person.id, seenKey(date, b.daysUntil))}`,
+    repeat: true,
+  };
+  for (const channel of channels) {
+    const key = { lovedOneId: person.id, birthdayDate: date, daysBefore: b.daysUntil + 100 * round, channel };
+    const claimed = await db.insert(reminderLog).values(key).onConflictDoNothing().returning({ id: reminderLog.id });
+    if (claimed.length === 0) { result.skipped++; continue; }
+    try {
+      await deliver(user, channel, msg);
+      result.sent++;
+    } catch (err) {
+      console.error(`Repeat ${channel} for loved one ${person.id} failed`, err);
       await db.delete(reminderLog).where(eq(reminderLog.id, claimed[0].id));
       result.failed++;
     }

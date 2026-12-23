@@ -95,6 +95,23 @@ export const reminderLog = sqliteTable(
   ],
 );
 
+// "Seen" confirmations: once a birthday occurrence is confirmed, the repeat reminders stop.
+export const reminderAcks = sqliteTable(
+  "reminder_acks",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    lovedOneId: integer("loved_one_id")
+      .notNull()
+      .references(() => lovedOnes.id, { onDelete: "cascade" }),
+    birthdayDate: text("birthday_date").notNull(), // YYYY-MM-DD of the occurrence
+    channel: text("channel").notNull().default(""), // where it was confirmed: push | email | telegram | app
+    seenAt: integer("seen_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [uniqueIndex("reminder_ack_once").on(t.lovedOneId, t.birthdayDate)],
+);
+
 export type User = typeof users.$inferSelect;
 export type LovedOne = typeof lovedOnes.$inferSelect;
 

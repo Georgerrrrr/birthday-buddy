@@ -9,9 +9,20 @@ import { pushSubscriptions, type User } from "@/db/schema";
 import { dicts } from "./i18n/dict";
 import { escapeHtml, pushContent, pushImageText, renderEmail, type EmailCard } from "./email-template";
 import { signPushImage } from "./push-image";
+import { seenDicts } from "./i18n/seen";
 
 export type Channel = "email" | "push" | "telegram" | "sms" | "call";
-export type Message = { subject: string; text: string; spoken: string; url?: string; card?: EmailCard };
+export type Message = {
+  subject: string;
+  text: string;
+  spoken: string;
+  url?: string;
+  card?: EmailCard;
+  /** Personal link that confirms "Seen" (stops the repeat reminders). */
+  seenUrl?: string;
+  /** A repeat of an earlier reminder: short and plain. */
+  repeat?: boolean;
+};
 
 export const appUrl = () => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
@@ -140,7 +151,7 @@ export async function deliver(user: User, channel: Channel, msg: Message) {
         vapidReady = true;
       }
       const subs = await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, user.id));
-      const payload = JSON.stringify(
+      const payload = JSON.stringify(withSeen(
         msg.card
           ? {
               ...pushContent(user.locale, msg.card),
@@ -149,8 +160,12 @@ export async function deliver(user: User, channel: Channel, msg: Message) {
               image: `${appUrl()}/api/push-image?${signPushImage(pushImageText(user.locale, msg.card))}`,
               loud: true,
             }
-          : { title: msg.subject, body: msg.text, url: link },
-      );
+          : msg.repeat
+            ? { title: msg.subject, body: msg.text, url: link, tag: `bb-repeat-${msg.seenUrl}`, loud: true }
+            : { title: msg.subject, body: msg.text, url: link },
+        msg,
+        user,
+      ));
       let delivered = 0;
       for (const s of subs) {
         try {
@@ -172,7 +187,7 @@ export async function deliver(user: User, channel: Channel, msg: Message) {
     case "telegram": {
       await telegramApi("sendMessage", {
         chat_id: user.telegramChatId,
-        text: `${msg.subject}\n\n${msg.text}\n\n${link}`,
+        text: `${msg.subject}\n\n${msg.text}\n\n${link}${msg.seenUrl ? `\n\n${seenDicts[user.locale].tgLine(msg.seenUrl)}` : ""}`,
       });
       return;
     }
@@ -193,6 +208,18 @@ export async function deliver(user: User, channel: Channel, msg: Message) {
       return;
     }
   }
+}
+
+/** Adds the "Seen" button and its confirm address to a push payload. */
+function withSeen(payload: Record<string, unknown>, msg: Message, user: User) {
+  if (!msg.seenUrl) return payload;
+  const actions = Array.isArray(payload.actions) ? (payload.actions as unknown[]) : [];
+  return {
+    ...payload,
+    loud: payload.loud ?? true,
+    actions: [{ action: "seen", title: seenDicts[user.locale].button }, ...actions],
+    ackUrl: msg.seenUrl.replace("/seen/", "/api/seen?t="),
+  };
 }
 
 /** Temporary or local addresses look suspicious to spam filters, so emails leave them out. */
@@ -225,15 +252,18 @@ export function composeEmail(user: Pick<User, "locale" | "name">, msg: Message, 
       link: showLinks ? link : null,
       settingsUrl: showLinks ? settingsUrl : null,
       assetBase: showLinks ? new URL(link).origin : null,
+      seenUrl: msg.seenUrl ?? null,
     });
-    return { text, html, headers };
+    return { text: msg.seenUrl ? `${text}\n\n${seenDicts[user.locale].emailBtn}: ${msg.seenUrl}` : text, html, headers };
   }
-  const textParts = [msg.text, showLinks ? `${r.open}: ${link}` : r.emailOpenApp, "--", r.emailFooter];
+  const sd = seenDicts[user.locale];
+  const textParts = [msg.text, ...(msg.seenUrl ? [`${sd.emailBtn}: ${msg.seenUrl}`] : []), showLinks ? `${r.open}: ${link}` : r.emailOpenApp, "--", r.emailFooter];
   if (showLinks) textParts.push(settingsUrl);
   const text = textParts.join("\n\n");
   const para = (t: string) => `<p style="margin:0 0 16px">${escapeHtml(t).replace(/\n/g, "<br>")}</p>`;
   const html = `<!doctype html><html lang="${user.locale}"><body style="margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#111">
 ${para(msg.text)}
+${msg.seenUrl ? `<p style="margin:0 0 20px"><a href="${escapeHtml(msg.seenUrl)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#ec4f63;color:#ffffff;font-weight:bold;text-decoration:none">✅ ${escapeHtml(sd.emailBtn)}</a><br><span style="font-size:13px;color:#666">${escapeHtml(sd.emailHint)}</span></p>` : ""}
 ${showLinks ? `<p style="margin:0 0 24px"><a href="${escapeHtml(link)}" style="color:#111">${escapeHtml(r.open)}</a></p>` : para(r.emailOpenApp)}
 <p style="margin:24px 0 0;font-size:13px;color:#666">${escapeHtml(r.emailFooter)}${showLinks ? ` <a href="${escapeHtml(settingsUrl)}" style="color:#666">${escapeHtml(settingsUrl)}</a>` : ""}</p>
 </body></html>`;
