@@ -56,7 +56,7 @@ test("whole site in Bulgarian: switch, sign up, add, ideas", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Настройки", exact: true })).toBeVisible();
   await expect(page.getByText("Безплатно").first()).toBeVisible();
   await expect(page.getByText("С плана Plus").first()).toBeVisible();
-  await expect(page.getByRole("radio", { name: /Праскова/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radio", { name: /Праскова/ })).toHaveCount(0); // theme choice is off for now
 });
 
 test("reminders follow the site language: switch to Bulgarian, test email is all Bulgarian", async ({ page }) => {

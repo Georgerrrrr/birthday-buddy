@@ -1,6 +1,12 @@
 export const THEMES = ["peach", "confetti", "evening"] as const;
 export type Theme = (typeof THEMES)[number];
 export const DEFAULT_THEME: Theme = "peach";
+
+/**
+ * The theme choice is switched off for now: everyone sees the default (Peach).
+ * Saved choices and the theme code are kept; set this to true to bring it back.
+ */
+export const THEMES_ENABLED = false;
 export const THEME_COOKIE = "bb-theme";
 export const isTheme = (v: unknown): v is Theme => typeof v === "string" && (THEMES as readonly string[]).includes(v);
 

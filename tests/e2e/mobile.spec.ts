@@ -22,18 +22,10 @@ test("phone: install button and app-style bottom navigation", async ({ page }) =
   await expect(page).toHaveURL(/\/settings/);
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
 
-  // One tap changes the theme, and it sticks.
+  // The theme choice is switched off for now: everyone sees Peach and there is no theme button.
   await expect(page.locator("html")).toHaveAttribute("data-theme", "peach");
-  await page.getByRole("button", { name: "Theme" }).first().click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "confetti");
-  await expect(page.getByText("Theme: Confetti")).toBeVisible();
-  await page.getByRole("button", { name: "Theme" }).first().click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "evening");
-  await page.waitForTimeout(500);
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "evening");
-  await page.getByRole("radio", { name: /Peach/ }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "peach");
+  await expect(page.getByRole("button", { name: "Theme" })).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: /Peach/ })).toHaveCount(0);
 
   // Nothing overflows sideways on a phone.
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

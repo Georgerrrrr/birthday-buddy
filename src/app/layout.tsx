@@ -16,7 +16,7 @@ import { ThemeButton } from "@/components/theme-button";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getDict } from "@/lib/i18n/server";
 import { getTheme } from "@/lib/theme/server";
-import { THEME_META } from "@/lib/theme/themes";
+import { THEME_META, THEMES_ENABLED } from "@/lib/theme/themes";
 import "./globals.css";
 
 const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin", "cyrillic"], weight: ["400", "600", "700", "800"] });
@@ -53,8 +53,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const { locale, t } = await getDict();
   const theme = await getTheme(user?.theme);
   // Reminders follow the language the person uses the site in; the theme follows them between devices.
-  if (user && (user.locale !== locale || user.theme !== theme)) {
-    await db.update(users).set({ locale, theme }).where(eq(users.id, user.id));
+  if (user && (user.locale !== locale || (THEMES_ENABLED && user.theme !== theme))) {
+    await db.update(users).set(THEMES_ENABLED ? { locale, theme } : { locale }).where(eq(users.id, user.id));
   }
   return (
     <html lang={locale} data-theme={theme} className={`${nunito.variable} ${rubik.variable} ${manrope.variable} h-full antialiased`}>
@@ -73,7 +73,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 )}
                 <LangSwitch />
                 <MusicButton />
-                <ThemeButton />
+                {THEMES_ENABLED && <ThemeButton />}
                 {user ? (
                   <Link href="/settings#notify" aria-label={t.ui.notifications} className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-accent">
                     <Bell size={20} strokeWidth={2.2} aria-hidden />

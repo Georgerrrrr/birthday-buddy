@@ -16,6 +16,7 @@ import { requireUser } from "@/lib/dal";
 import { getDict } from "@/lib/i18n/server";
 import { providers } from "@/lib/notify";
 import { getTheme } from "@/lib/theme/server";
+import { THEMES_ENABLED } from "@/lib/theme/themes";
 
 export default async function SettingsPage() {
   const user = await requireUser();
@@ -34,10 +35,12 @@ export default async function SettingsPage() {
 
       <MyName name={user.name} />
 
-      <section className="mt-6">
-        <h2 className="text-lg font-extrabold">{t.ui.theme}</h2>
-        <div className="mt-3"><ThemePicker initial={theme} /></div>
-      </section>
+      {THEMES_ENABLED && (
+        <section className="mt-6">
+          <h2 className="text-lg font-extrabold">{t.ui.theme}</h2>
+          <div className="mt-3"><ThemePicker initial={theme} /></div>
+        </section>
+      )}
 
       <div className="mt-8">
         <SettingsForm
