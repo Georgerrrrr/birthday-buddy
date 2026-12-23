@@ -12,6 +12,8 @@ export const users = sqliteTable("users", {
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   googleId: text("google_id").unique(),
+  /** True once the person has checked the name friends see in invites (may be empty: invite without a name). */
+  nameConfirmed: integer("name_confirmed", { mode: "boolean" }).notNull().default(false),
   /** Own birthday (needed to invite friends: they get you added automatically). */
   birthMonth: integer("birth_month"),
   birthDay: integer("birth_day"),

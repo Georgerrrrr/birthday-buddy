@@ -44,7 +44,7 @@ export async function connectFriends(user: User, inviter: User, rowId?: number, 
       }
     } else if (user.birthMonth && user.birthDay) {
       await db.insert(lovedOnes).values({
-        userId: inviter.id, linkedUserId: user.id, name: user.name, relationship: friendLabel,
+        userId: inviter.id, linkedUserId: user.id, name: user.name || friendLabel, relationship: friendLabel,
         birthMonth: user.birthMonth, birthDay: user.birthDay, birthYear: user.birthYear,
       });
     }
@@ -54,7 +54,7 @@ export async function connectFriends(user: User, inviter: User, rowId?: number, 
   });
   if (!mine && inviter.birthMonth && inviter.birthDay) {
     await db.insert(lovedOnes).values({
-      userId: user.id, linkedUserId: inviter.id, name: inviter.name, relationship: friendLabel,
+      userId: user.id, linkedUserId: inviter.id, name: inviter.name || friendLabel, relationship: friendLabel,
       birthMonth: inviter.birthMonth, birthDay: inviter.birthDay, birthYear: inviter.birthYear,
     });
   }

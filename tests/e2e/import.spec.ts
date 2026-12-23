@@ -10,7 +10,7 @@ test("phone: import birthdays from vcf, ics and csv in Bulgarian", async ({ page
   await page.getByRole("button").filter({ hasText: /Създай|Create/ }).first().click();
   await expect(page).toHaveURL(/\/dashboard/);
 
-  await page.goto("/people/new");
+  await page.goto("/people/new?mode=manual");
   await page.getByRole("link", { name: "Внеси от телефон или календар" }).click();
   await expect(page.getByRole("heading", { name: "Внеси рождени дни" })).toBeVisible();
 

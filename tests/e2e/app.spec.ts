@@ -68,7 +68,7 @@ test.describe("signed in", () => {
   });
 
   test("date wheels: only real days, a date is required, live preview", async ({ page }) => {
-    await page.goto("/people/new");
+    await page.goto("/people/new?mode=manual");
     const form = page.locator("main");
     await form.locator("#name").fill("Nobody");
     await form.getByRole("button", { name: "Save" }).click();
@@ -82,7 +82,7 @@ test.describe("signed in", () => {
     await expect(sheet.getByText(/^In \d+ days · turns \d+$/)).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
-    await expect(page).toHaveURL(/\/people\/new$/);
+    await expect(page).toHaveURL(/\/people\/new\?mode=manual$/);
   });
 
   test("person hub: countdown, prep, gifts with shops, wishes to share", async ({ page }) => {

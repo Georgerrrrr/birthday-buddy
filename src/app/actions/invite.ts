@@ -80,3 +80,15 @@ export async function regenerateInviteLink() {
   await db.update(users).set({ inviteCode: randomBytes(6).toString("base64url") }).where(eq(users.id, user.id));
   revalidatePath("/dashboard");
 }
+
+/** The name friends see in invites. May be empty: then the invite has no name. */
+export async function saveMyName(_: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const name = String(formData.get("myName") ?? "").trim().slice(0, 100);
+  await db.update(users).set({ name, nameConfirmed: true }).where(eq(users.id, user.id));
+  if (name) await db.update(lovedOnes).set({ name }).where(eq(lovedOnes.linkedUserId, user.id));
+  revalidatePath("/dashboard");
+  revalidatePath("/settings");
+  revalidatePath("/people/new");
+  return { ok: true, message: "saved" };
+}

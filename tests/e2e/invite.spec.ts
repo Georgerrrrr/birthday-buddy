@@ -13,6 +13,10 @@ test("invite link: friend leaves a birthday, signs up, and both end up in each o
   await a.locator("#password").fill(inviter.password);
   await a.getByRole("button", { name: /Create|Създай/ }).click();
   await a.waitForURL(/\/dashboard/);
+  await a.goto("/people/new");
+  await a.getByRole("link", { name: /Invite with a link/ }).click();
+  await a.locator("#myName").fill("Ivan");
+  await a.getByRole("button", { name: "Save", exact: true }).click();
   await pickDate(a, { month: 3, day: 14 });
   await a.getByRole("button", { name: "Save", exact: true }).click();
   const copy = a.getByRole("button", { name: "Copy link" });
@@ -22,7 +26,7 @@ test("invite link: friend leaves a birthday, signs up, and both end up in each o
 
   const b = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
   await b.goto(`/en/join/${code}`);
-  await expect(b.getByRole("heading", { name: /Ivan asks/ })).toBeVisible();
+  await expect(b.getByRole("heading", { name: /Ivan invites you/ })).toBeVisible();
   await b.locator("#name").fill(friend.name);
   await pickDate(b, { month: 7, day: 2 });
   await b.getByRole("button", { name: "Send my birthday" }).click();
@@ -33,9 +37,9 @@ test("invite link: friend leaves a birthday, signs up, and both end up in each o
   await b.locator("#password").fill(friend.password);
   await b.getByRole("button", { name: /Create|Създай/ }).click();
   await b.waitForURL(/\/dashboard/);
-  await expect(b.getByText("Ivan Inviter").first()).toBeVisible();
+  await expect(b.getByText("Ivan", { exact: true }).first()).toBeVisible();
 
-  await a.reload();
+  await a.goto("/dashboard");
   await expect(a.getByText("Petya Friend").first()).toBeVisible();
   const n = await db().execute({ sql: "select count(*) c from loved_ones where linked_user_id is not null", args: [] });
   expect(Number(n.rows[0].c)).toBe(2);
@@ -43,6 +47,7 @@ test("invite link: friend leaves a birthday, signs up, and both end up in each o
   expect(Number(dup.rows[0].c)).toBe(1);
 
   // A new link kills the old one.
+  await a.goto("/people/new?mode=link");
   a.on("dialog", (d) => d.accept());
   await a.getByRole("button", { name: "Get a new link" }).click();
   await expect.poll(async () => {

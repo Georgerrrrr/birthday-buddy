@@ -5,6 +5,7 @@ import { passkeys, pushSubscriptions } from "@/db/schema";
 import { logout } from "@/app/actions/auth";
 import { TestReminder } from "@/components/channel-connect";
 import { LanguageSegment } from "@/components/lang-switch";
+import { MyName } from "@/components/my-name";
 import { PasskeySettings } from "@/components/passkey";
 import { LoudTips } from "@/components/loud-tips";
 import { InstallButton } from "@/components/pwa";
@@ -30,6 +31,8 @@ export default async function SettingsPage() {
     <div className="mx-auto max-w-xl px-4 pt-6 pb-10">
       <title>{`${t.ui.settings} · Birthday Buddy`}</title>
       <h1 className="text-3xl font-extrabold tracking-tight">{t.ui.settings}</h1>
+
+      <MyName name={user.name} />
 
       <section className="mt-6">
         <h2 className="text-lg font-extrabold">{t.ui.theme}</h2>

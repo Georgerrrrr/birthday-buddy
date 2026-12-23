@@ -14,7 +14,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
   const { code } = await params;
   const t = inviteDicts[await getLocale()];
   const inviter = await findInviter(code);
-  const name = inviter?.name.split(" ")[0] ?? "Birthday Buddy";
+  const name = inviter?.name.trim().split(" ")[0] ?? "";
   const hero = `data:image/jpeg;base64,${asset("public/email/hero.jpg").toString("base64")}`;
   const font = (f: string, weight: 800) => ({ name: f.startsWith("cyrillic") ? "InterCyrillic" : "Inter", data: asset(`assets/fonts/inter-${f}-normal.woff`), weight, style: "normal" as const });
   return new ImageResponse(

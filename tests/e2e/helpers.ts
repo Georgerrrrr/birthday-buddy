@@ -36,7 +36,7 @@ export async function addPerson(
   page: Page,
   p: { name: string; relationship?: string; month: number; day: number; year?: number; interests?: string; notes?: string },
 ) {
-  await page.goto("/people/new");
+  await page.goto("/people/new?mode=manual");
   const form = page.locator("main");
   await form.locator("#name").fill(p.name);
   await pickDate(page, p);

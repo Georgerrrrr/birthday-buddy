@@ -27,6 +27,7 @@ test("whole site in Bulgarian: switch, sign up, add, ideas", async ({ page }) =>
   await expect(demo).toHaveCount(0);
 
   await page.getByRole("link", { name: "Добави рожден ден" }).click();
+  await page.getByRole("link", { name: /Добави ръчно/ }).click();
   const soon = daysFromNow(3);
   await page.getByLabel("Име", { exact: true }).fill("Мама");
   await pickDate(page, { ...soon, year: 1970 });

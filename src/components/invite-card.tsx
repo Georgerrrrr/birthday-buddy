@@ -2,15 +2,16 @@
 
 import { Check, Copy, MessageCircle, Share2, UserPlus } from "lucide-react";
 import { startTransition, useActionState, useState } from "react";
-import { regenerateInviteLink, saveOwnBirthday } from "@/app/actions/invite";
+import { regenerateInviteLink, saveMyName, saveOwnBirthday } from "@/app/actions/invite";
 import { DatePicker } from "@/components/date-wheel";
 import { useLocale } from "@/lib/i18n/client";
 import { inviteDicts } from "@/lib/i18n/invite";
 
-export function InviteCard({ origin, code, userName, birthday }: {
+export function InviteCard({ origin, code, userName, nameConfirmed, birthday }: {
   origin: string;
   code: string;
   userName: string;
+  nameConfirmed: boolean;
   birthday: { day: number; month: number; year: number | null } | null;
 }) {
   const locale = useLocale();
@@ -18,9 +19,13 @@ export function InviteCard({ origin, code, userName, birthday }: {
   const [state, action, pending] = useActionState(saveOwnBirthday, undefined);
   const [msgr, setMsgr] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [nameState, nameAction, namePending] = useActionState(saveMyName, undefined);
+  const nameOk = nameConfirmed || nameState?.ok;
+  const [nm, setNm] = useState(userName);
   const ready = Boolean(birthday) || state?.ok;
+  const sendName = nameState?.ok ? nm.trim() : userName;
   const link = () => `${origin}/${locale}/join/${code}`;
-  const text = () => `${t.shareText(userName)} ${link()}`;
+  const text = () => `${t.shareText(sendName)}\n${link()}`;
 
   const copy = async () => {
     await navigator.clipboard.writeText(link());
@@ -32,7 +37,17 @@ export function InviteCard({ origin, code, userName, birthday }: {
     <section className="card mt-8" aria-labelledby="invite-title">
       <h2 id="invite-title" className="flex items-center gap-2 text-xl font-extrabold"><UserPlus size={22} aria-hidden />{t.cardTitle}</h2>
       <p className="mt-1 text-sm text-muted">{t.cardLead}</p>
-      {!ready ? (
+      {!nameOk ? (
+        <form
+          className="mt-4 space-y-3"
+          onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => nameAction(fd)); }}
+        >
+          <label className="label" htmlFor="myName">{t.myName}</label>
+          <input id="myName" name="myName" className="input" value={nm} onChange={(e) => setNm(e.target.value)} autoComplete="name" />
+          <p className="text-xs text-muted">{t.myNameHint}</p>
+          <button className="btn-primary w-full py-3" disabled={namePending}>{t.save}</button>
+        </form>
+      ) : !ready ? (
         <form
           className="mt-4 space-y-3"
           onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }}

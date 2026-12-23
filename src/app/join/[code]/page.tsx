@@ -5,7 +5,14 @@ import { getLocale } from "@/lib/i18n/server";
 import { inviteDicts } from "@/lib/i18n/invite";
 import { findInviter } from "@/lib/invite";
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export async function generateMetadata({ params }: PageProps<"/join/[code]">): Promise<Metadata> {
+  const { code } = await params;
+  const t = inviteDicts[await getLocale()];
+  const inviter = await findInviter(code);
+  const title = t.joinTitle(inviter?.name.split(" ")[0] ?? "");
+  const description = t.joinLead(inviter?.name.split(" ")[0] ?? "");
+  return { title, description, robots: { index: false, follow: false }, openGraph: { title, description, type: "website" } };
+}
 
 export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
   const { code } = await params;
@@ -15,7 +22,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
   if (!inviter) {
     return <div className="mx-auto max-w-md px-4 py-12 text-center"><p className="card">{t.notFound}</p></div>;
   }
-  const first = inviter.name.split(" ")[0];
+  const first = inviter.name.trim().split(" ")[0];
   return (
     <div className="mx-auto max-w-md px-4 py-10">
       <title>{`${t.joinTitle(first)} · Birthday Buddy`}</title>

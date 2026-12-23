@@ -9,8 +9,6 @@ import { FirstReminderPrompt } from "@/components/first-reminder";
 import { providers } from "@/lib/notify";
 import { Avatar, PersonRow } from "@/components/people-ui";
 import { hourIn, nextBirthday, todayIn } from "@/lib/birthdays";
-import { InviteCard } from "@/components/invite-card";
-import { ensureInviteCode } from "@/lib/invite";
 import { listLovedOnes, requireUser } from "@/lib/dal";
 import { getDict } from "@/lib/i18n/server";
 
@@ -33,15 +31,6 @@ export default async function Home({ searchParams }: PageProps<"/dashboard">) {
   const first = people[0];
   const vapidKey = providers().push ? (process.env.VAPID_PUBLIC_KEY ?? null) : null;
   const newcomer = typeof added === "string" ? people.filter((p) => p.name === added).sort((a, b) => b.id - a.id)[0] : undefined;
-  const inviteCode = await ensureInviteCode(user);
-  const inviteCard = (
-    <InviteCard
-      origin={process.env.APP_URL ?? "https://birthdaybuddy.party"}
-      code={inviteCode}
-      userName={user.name}
-      birthday={user.birthMonth && user.birthDay ? { day: user.birthDay, month: user.birthMonth, year: user.birthYear } : null}
-    />
-  );
   const inMonth = people.filter((p) => p.next.daysUntil <= 31).length;
 
   return (
@@ -71,7 +60,6 @@ export default async function Home({ searchParams }: PageProps<"/dashboard">) {
             <p className="mt-1 text-sm text-muted">{t.dash.emptyText}</p>
             <Link href="/people/new" className="btn-primary mt-5">{t.dash.emptyCta}</Link>
           </div>
-          {inviteCard}
         </>
       ) : (
         <>
@@ -114,7 +102,6 @@ export default async function Home({ searchParams }: PageProps<"/dashboard">) {
               <PersonRow key={p.id} p={{ ...p, daysUntil: p.next.daysUntil, turning: p.next.turning }} t={t} locale={locale} />
             ))}
           </ul>
-          {inviteCard}
         </>
       )}
     </div>
