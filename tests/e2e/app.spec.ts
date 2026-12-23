@@ -166,6 +166,9 @@ test.describe("signed in", () => {
     await page.goto("/settings");
     await expect(page.getByRole("heading", { name: "Make reminders impossible to miss" })).toBeVisible();
     await expect(page.getByText("A long, strong vibration")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Set up loud reminders/ })).toBeVisible();
+    // The long list is still there for people who want it, folded away.
+    await page.getByText("Turn it up on your phone").click();
     await expect(page.getByText(/Brave on Android/)).toBeVisible();
     await expect(page.getByText(/Flash on every notification/)).toBeVisible();
   });

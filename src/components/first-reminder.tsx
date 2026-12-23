@@ -4,6 +4,7 @@ import { BellRing, Check, Mail, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { sendTestReminder } from "@/app/actions/channels";
 import { subscribePush } from "@/components/channel-connect";
+import { LoudSetup } from "@/components/loud-setup";
 import { useT } from "@/lib/i18n/client";
 
 const KEY = "bb-first-test";
@@ -15,6 +16,8 @@ export function FirstReminderPrompt({ name, email, vapidKey, demo = false }: { n
   const [step, setStep] = useState<"ask" | "sending" | "done">("ask");
   const [phone, setPhone] = useState<"sent" | "no" | "denied" | "failed" | null>(null);
   const [mail, setMail] = useState<"sent" | "failed" | null>(null);
+  const [setup, setSetup] = useState(false);
+  const ts = useT().ui.setup;
 
   useEffect(() => {
     if (demo || localStorage.getItem(KEY)) return;
@@ -79,6 +82,8 @@ export function FirstReminderPrompt({ name, email, vapidKey, demo = false }: { n
     </li>
   );
 
+  if (setup) return <LoudSetup vapidKey={vapidKey} onClose={() => { setSetup(false); close(); }} />;
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center">
       <div role="dialog" aria-modal="true" aria-label={t.title(name)} className="animate-sheet w-full max-w-md rounded-t-[28px] bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[28px]">
@@ -106,6 +111,9 @@ export function FirstReminderPrompt({ name, email, vapidKey, demo = false }: { n
               {line(mail === "sent", <Mail size={18} aria-hidden />, mail === "sent" ? t.emailSent(email) : t.failed)}
             </ul>
             <button type="button" className="btn-primary mt-6 h-[54px] w-full text-base" onClick={close}>{t.done}</button>
+            {phone === "sent" && (
+              <button type="button" className="mt-2 min-h-11 w-full text-sm font-bold text-accent" onClick={() => setSetup(true)}>{ts.button}</button>
+            )}
           </>
         )}
       </div>

@@ -67,7 +67,7 @@ export default async function SettingsPage() {
         <TestReminder />
       </div>
 
-      <LoudTips t={t} />
+      <LoudTips t={t} vapidKey={available.push ? process.env.VAPID_PUBLIC_KEY! : null} />
 
       <section className="mt-8">
         <h2 className="text-lg font-extrabold">{t.ui.language}</h2>
