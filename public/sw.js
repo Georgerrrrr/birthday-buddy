@@ -1,12 +1,73 @@
 // Birthday Buddy service worker: offline support + push notifications.
-const VERSION = "bb-v3";
-const OFFLINE_URL = "/offline";
+const VERSION = "bb-v4";
+
+// The "no connection / updating" page lives inside this file, so it never goes stale, needs no
+// network, and is the same for every client: it picks Bulgarian or English by itself and
+// retries until the site answers.
+const OFFLINE_HTML = `<!doctype html>
+<html lang="en" data-offline>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff7f1">
+<title>Birthday Buddy</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:#fff7f1;color:#2b1a12;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+  main{max-width:360px}
+  .cake{font-size:56px;line-height:1}
+  h1{margin:16px 0 8px;font-size:24px;line-height:1.25}
+  p{margin:0;color:#7a6253}
+  button{margin-top:24px;min-height:48px;width:100%;border:0;border-radius:999px;background:#c2441f;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+  .dots{margin-top:20px;font-size:13px;color:#7a6253}
+</style>
+</head>
+<body>
+<main>
+  <div class="cake" aria-hidden="true">🎂</div>
+  <h1 id="t"></h1>
+  <p id="d"></p>
+  <button id="b" type="button"></button>
+  <div class="dots" id="s"></div>
+</main>
+<script>
+(function () {
+  var bg = /(^|; )lang=bg/.test(document.cookie) || (!/(^|; )lang=en/.test(document.cookie) && /^bg/i.test(navigator.language || ""));
+  var online = navigator.onLine !== false;
+  var T = bg
+    ? { title: online ? "Обновяваме, връщаме се след секунди" : "Няма връзка", text: online ? "Birthday Buddy се обновява. Напомнянията ти продължават да работят." : "Провери интернета си. Напомнянията ти продължават да работят.", btn: "Опитай пак", wait: "Опитваме пак сами…" }
+    : { title: online ? "Updating, back in a few seconds" : "No connection", text: online ? "Birthday Buddy is being updated. Your reminders keep working." : "Check your internet. Your reminders keep working.", btn: "Try again", wait: "Trying again by itself…" };
+  document.documentElement.lang = bg ? "bg" : "en";
+  document.getElementById("t").textContent = T.title;
+  document.getElementById("d").textContent = T.text;
+  document.getElementById("b").textContent = T.btn;
+  document.getElementById("s").textContent = T.wait;
+  document.getElementById("b").onclick = function () { location.reload(); };
+  function probe() {
+    fetch("/api/version", { cache: "no-store" }).then(function (r) { if (r.ok) location.reload(); }).catch(function () {});
+  }
+  setInterval(probe, 4000);
+  window.addEventListener("online", probe);
+})();
+</script>
+</body>
+</html>`;
+
+function offlineResponse() {
+  return new Response(OFFLINE_HTML, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
+// Cloudflare answers 502-504 (and 52x) when our server is restarting during an update.
+function serverIsUpdating(status) {
+  return status === 502 || status === 503 || status === 504 || (status >= 520 && status <= 530);
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(VERSION)
-      .then((c) => c.addAll([OFFLINE_URL, "/icons/icon-192.png", "/manifest.webmanifest"]))
+      .then((c) => c.addAll(["/icons/icon-192.png", "/manifest.webmanifest"]))
       .then(() => self.skipWaiting()),
   );
 });
@@ -26,9 +87,14 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Pages: always fresh from the network, offline page as a fallback.
+  // Pages: always fresh from the network; a friendly page while we are offline or being updated.
   if (req.mode === "navigate") {
-    event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
+    event.respondWith(
+      fetch(req).then(
+        (res) => (serverIsUpdating(res.status) ? offlineResponse() : res),
+        () => offlineResponse(),
+      ),
+    );
     return;
   }
   // Build assets are content-hashed and never change: cache first.
