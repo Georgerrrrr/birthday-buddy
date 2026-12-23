@@ -1,6 +1,5 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -10,7 +9,7 @@ import { lovedOnes, users } from "@/db/schema";
 import { requireUser } from "@/lib/dal";
 import { getDict } from "@/lib/i18n/server";
 import { inviteDicts } from "@/lib/i18n/invite";
-import { connectFriends, findInviter, INVITE_COOKIE } from "@/lib/invite";
+import { connectFriends, findInviter, INVITE_COOKIE, newInviteCode } from "@/lib/invite";
 import { BirthdaySchema, JoinSchema, type FormState } from "@/lib/validation";
 
 /** The signed-in person sets their own birthday; friends linked to them get it too. */
@@ -77,7 +76,7 @@ export async function addEachOther(code: string): Promise<FormState> {
 /** New link: the old one stops working at once. */
 export async function regenerateInviteLink() {
   const user = await requireUser();
-  await db.update(users).set({ inviteCode: randomBytes(6).toString("base64url") }).where(eq(users.id, user.id));
+  await db.update(users).set({ inviteCode: newInviteCode() }).where(eq(users.id, user.id));
   revalidatePath("/dashboard");
 }
 

@@ -7,10 +7,25 @@ import { lovedOnes, users, type User } from "@/db/schema";
 
 export const INVITE_COOKIE = "bb_invite";
 
+const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+/** 8 lowercase letters and digits (about 40 bits): readable, no look-alike characters, no dashes. */
+export function newInviteCode() {
+  return Array.from(randomBytes(8), (b) => ALPHABET[b % ALPHABET.length]).join("");
+}
+
+const BG: Record<string, string> = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sht", ъ: "a", ь: "y", ю: "yu", я: "ya" };
+/** First name as a short latin word for the link, e.g. "Георги" becomes "georgi". Empty when there is none. */
+export function inviteSlug(name: string) {
+  const first = name.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+  return [...first].map((c) => BG[c] ?? c).join("").normalize("NFD").replace(/[^a-z0-9]/g, "").slice(0, 20);
+}
+/** The part of the link after /join/: "georgi-k7m2x9qa". Old links (just the code) keep working. */
+export const invitePath = (name: string, code: string) => (inviteSlug(name) ? `${inviteSlug(name)}-${code}` : code);
+
 export async function ensureInviteCode(user: User): Promise<string> {
   if (user.inviteCode) return user.inviteCode;
   for (let i = 0; i < 5; i++) {
-    const code = randomBytes(6).toString("base64url");
+    const code = newInviteCode();
     try {
       await db.update(users).set({ inviteCode: code }).where(eq(users.id, user.id));
       return code;
@@ -21,8 +36,14 @@ export async function ensureInviteCode(user: User): Promise<string> {
   throw new Error("could not create invite code");
 }
 
-export const findInviter = (code: string) =>
-  code ? db.query.users.findFirst({ where: eq(users.inviteCode, code) }) : Promise.resolve(undefined);
+/** Accepts the bare code (old links) or "name-code" (new links). */
+export async function findInviter(param: string) {
+  if (!param) return undefined;
+  const exact = await db.query.users.findFirst({ where: eq(users.inviteCode, param) });
+  if (exact) return exact;
+  const i = param.indexOf("-");
+  return i > 0 ? db.query.users.findFirst({ where: eq(users.inviteCode, param.slice(i + 1)) }) : undefined;
+}
 
 /**
  * Makes two accounts friends: each ends up in the other's list, once, linked to the account.

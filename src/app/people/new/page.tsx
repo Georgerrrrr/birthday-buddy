@@ -5,7 +5,7 @@ import { PersonForm } from "@/components/person-form";
 import { requireUser } from "@/lib/dal";
 import { getDict } from "@/lib/i18n/server";
 import { inviteDicts } from "@/lib/i18n/invite";
-import { ensureInviteCode } from "@/lib/invite";
+import { ensureInviteCode, invitePath } from "@/lib/invite";
 
 export default async function NewPerson({ searchParams }: PageProps<"/people/new">) {
   const user = await requireUser();
@@ -34,7 +34,7 @@ export default async function NewPerson({ searchParams }: PageProps<"/people/new
         <Link href="/people/new" className="text-sm font-bold text-accent">← {inv.back}</Link>
         <InviteCard
           origin={process.env.APP_URL ?? "https://birthdaybuddy.party"}
-          code={code}
+          code={invitePath(user.name, code)}
           userName={user.name}
           nameConfirmed={user.nameConfirmed}
           birthday={user.birthMonth && user.birthDay ? { day: user.birthDay, month: user.birthMonth, year: user.birthYear } : null}

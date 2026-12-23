@@ -7,11 +7,26 @@ import { findInviter } from "@/lib/invite";
 
 export async function generateMetadata({ params }: PageProps<"/join/[code]">): Promise<Metadata> {
   const { code } = await params;
-  const t = inviteDicts[await getLocale()];
+  const locale = await getLocale();
+  const t = inviteDicts[locale];
   const inviter = await findInviter(code);
-  const title = t.joinTitle(inviter?.name.split(" ")[0] ?? "");
-  const description = t.joinLead(inviter?.name.split(" ")[0] ?? "");
-  return { title, description, robots: { index: false, follow: false }, openGraph: { title, description, type: "website" } };
+  const first = inviter?.name.trim().split(" ")[0] ?? "";
+  const title = t.joinTitle(first);
+  const description = t.joinLead(first);
+  const base = process.env.APP_URL ?? "https://birthdaybuddy.party";
+  // The picture address carries the language, because link-preview robots send no cookie.
+  const image = inviter ? `${base}/api/invite-image?c=${encodeURIComponent(inviter.inviteCode ?? "")}&l=${locale}` : undefined;
+  return {
+    title,
+    description,
+    robots: { index: false, follow: false },
+    openGraph: {
+      title, description, type: "website", siteName: "Birthday Buddy", url: `${base}/${locale}/join/${code}`,
+      locale: locale === "bg" ? "bg_BG" : "en_US",
+      ...(image ? { images: [{ url: image, width: 1200, height: 630, alt: title }] } : {}),
+    },
+    twitter: { card: "summary_large_image", title, description, ...(image ? { images: [image] } : {}) },
+  };
 }
 
 export default async function JoinPage({ params }: PageProps<"/join/[code]">) {

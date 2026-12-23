@@ -25,7 +25,7 @@ test("invite link: friend leaves a birthday, signs up, and both end up in each o
   const code = String(row.rows[0].invite_code);
 
   const b = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
-  await b.goto(`/en/join/${code}`);
+  await b.goto(`/en/join/ivan-${code}`);
   await expect(b.getByRole("heading", { name: /Ivan invites you/ })).toBeVisible();
   await b.locator("#name").fill(friend.name);
   await pickDate(b, { month: 7, day: 2 });
