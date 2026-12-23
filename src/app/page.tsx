@@ -1,4 +1,4 @@
-import { BellRing, Gift, MessageCircleHeart, UserPlus } from "lucide-react";
+import { BellRing, ClipboardList, Gift, Heart, MessageCircleHeart, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Avatar } from "@/components/people-ui";
@@ -11,6 +11,7 @@ export default async function Landing() {
   const { t } = await getDict();
   const u = t.ui;
   const icons = [UserPlus, BellRing, Gift];
+  const whyIcons = [BellRing, ClipboardList, Heart];
   const site = (process.env.APP_URL ?? "https://birthdaybuddy.party").replace(/\/$/, "");
   const jsonLd = {
     "@context": "https://schema.org",
@@ -95,6 +96,24 @@ export default async function Landing() {
             );
           })}
         </ol>
+      </section>
+
+      <section id="why" className="scroll-mt-24 pb-16">
+        <h2 className="text-2xl font-extrabold">{u.whyTitle}</h2>
+        <p className="mt-2 max-w-2xl text-muted">{u.whyLead}</p>
+        <ul className="mt-5 grid gap-4 md:grid-cols-3">
+          {u.whyItems.map(([title, text], i) => {
+            const Icon = whyIcons[i];
+            return (
+              <li key={title} className="card">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-soft text-on-soft"><Icon size={24} aria-hidden /></span>
+                <h3 className="mt-4 text-lg font-extrabold">{title}</h3>
+                <p className="mt-1 text-sm text-muted">{text}</p>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-5 text-sm text-muted">{u.whyNote}</p>
       </section>
     </div>
   );
