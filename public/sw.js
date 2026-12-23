@@ -126,7 +126,7 @@ self.addEventListener("push", (event) => {
     body: data.body || "",
     icon: "/icons/icon-192.png",
     badge: "/icons/badge-96.png",
-    data: { url: data.url || "/dashboard", wishUrl: data.wishUrl || null },
+    data: { url: data.url || "/dashboard", wishUrl: data.wishUrl || null, ackUrl: data.ackUrl || null },
   };
   if (data.loud) {
     // A reminder should stand out: big picture, stays until dismissed, long buzz, sound, re-alert.
@@ -155,6 +155,11 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data || {};
+  if (event.action === "seen" && data.ackUrl) {
+    // "Seen": confirm quietly, without opening the app.
+    event.waitUntil(fetch(data.ackUrl, { method: "POST" }).catch(() => {}));
+    return;
+  }
   if (event.action === "wish" && data.wishUrl) {
     event.waitUntil(self.clients.openWindow(data.wishUrl));
     return;

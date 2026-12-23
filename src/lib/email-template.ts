@@ -2,6 +2,7 @@
 // Tables + inline styles only, system fonts, one hosted background image with a colour fallback.
 import type { Gift, Plan } from "./ideas-builtin";
 import { dicts, type Locale } from "./i18n/dict";
+import { seenDicts } from "./i18n/seen";
 
 export type EmailCard = {
   name: string;
@@ -110,8 +111,10 @@ export function renderEmail(opts: {
   settingsUrl: string | null;
   /** Public site origin for the background image; null keeps the email image-free. */
   assetBase?: string | null;
+  /** Personal "Seen" confirm link; adds a button under the greeting. */
+  seenUrl?: string | null;
 }) {
-  const { locale, userName, subject, card, link, settingsUrl, assetBase } = opts;
+  const { locale, userName, subject, card, link, settingsUrl, assetBase, seenUrl } = opts;
   const k = COPY[locale];
   const r = dicts[locale].reminder;
   const e = escapeHtml;
@@ -181,6 +184,13 @@ export function renderEmail(opts: {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px">${todoRows}</table>
       </td></tr>
     </table>`);
+
+  const sd = seenDicts[locale];
+  const seenBlock = seenUrl
+    ? section(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:4px 0">
+        <a href="${e(seenUrl)}" style="display:inline-block;padding:14px 30px;border-radius:999px;background:${C.green};color:#ffffff;font-size:16px;font-weight:800;text-decoration:none">✅ ${e(sd.emailBtn)}</a>
+        <div style="margin-top:8px;font-size:13px;color:${C.muted}">${e(sd.emailHint)}</div></td></tr></table>`)
+    : "";
 
   // ---- Person ----
   const person = section(`
@@ -277,6 +287,7 @@ export function renderEmail(opts: {
         <tr><td style="padding:20px 0 0"></td></tr>
         ${timeline}
         ${todoBlock}
+        ${seenBlock}
         ${person}
         ${giftsBlock}
         ${planBlock}
