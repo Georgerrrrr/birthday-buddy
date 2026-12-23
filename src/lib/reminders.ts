@@ -1,5 +1,5 @@
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { builtinIdeas } from "./ideas-builtin";
 import { db } from "@/db";
 import { lovedOnes, reminderLog, users, type LovedOne, type User } from "@/db/schema";
@@ -29,6 +29,8 @@ export const REPEAT_ROUNDS = [
 ] as const;
 const REPEAT_DAYS = [0, 1];
 const REPEAT_LAST_HOUR = 22;
+/** At least this long between the first reminder and a repeat, and between two repeats (a late start never bunches them). */
+const REPEAT_MIN_GAP_MS = 3 * 60 * 60 * 1000;
 
 /** Which repeat round (1-based) is due at this local hour, or 0 for none. */
 export function repeatRoundFor(hour: number): number {
@@ -87,7 +89,7 @@ export async function runReminders(now: Date = new Date()): Promise<RunResult> {
       const personDays = person.remindDays ? parseReminderDays(person.remindDays) : days;
       await sendNameDay(user, person, today, personDays, b.date, result);
       if (!personDays.includes(b.daysUntil)) continue;
-      await sendRepeat(user, person, b, hourIn(user.timezone, now), result);
+      await sendRepeat(user, person, b, hourIn(user.timezone, now), now, result);
 
       const channels = await userChannels(user, { onTheDay: b.daysUntil === 0 });
       const seenUrl = `${process.env.APP_URL ?? "http://localhost:3000"}/seen/${seenToken(person.id, seenKey(formatDate(b.date), b.daysUntil))}`;
@@ -165,17 +167,25 @@ async function sendNameDay(
 }
 
 /** The "you have not pressed Seen yet" reminders. */
-async function sendRepeat(user: User, person: LovedOne, b: UpcomingBirthday, hour: number, result: RunResult) {
+async function sendRepeat(user: User, person: LovedOne, b: UpcomingBirthday, hour: number, now: Date, result: RunResult) {
   const round = repeatRoundFor(hour);
   if (!round || !REPEAT_DAYS.includes(b.daysUntil)) return;
   const date = formatDate(b.date);
   // Only repeat what we really sent: the first reminder of the day must have gone out.
-  const first = await db
-    .select({ id: reminderLog.id })
+  const earlier = await db
+    .select({ sentAt: reminderLog.sentAt, daysBefore: reminderLog.daysBefore })
     .from(reminderLog)
-    .where(and(eq(reminderLog.lovedOneId, person.id), eq(reminderLog.birthdayDate, date), eq(reminderLog.daysBefore, b.daysUntil)))
-    .limit(1);
-  if (!first.length || (await isSeen(person.id, seenKey(date, b.daysUntil)))) return;
+    .where(
+      and(
+        eq(reminderLog.lovedOneId, person.id),
+        eq(reminderLog.birthdayDate, date),
+        inArray(reminderLog.daysBefore, [b.daysUntil, ...REPEAT_ROUNDS.map((_, i) => b.daysUntil + 100 * (i + 1))]),
+      ),
+    );
+  if (!earlier.length || (await isSeen(person.id, seenKey(date, b.daysUntil)))) return;
+  // Only one repeat at a time, with a gap: nothing within 3 h of the last message sent for this birthday.
+  const last = Math.max(...earlier.map((e) => (e.sentAt ? e.sentAt.getTime() : 0)));
+  if (now.getTime() - last < REPEAT_MIN_GAP_MS) return;
 
   const t = seenDicts[user.locale];
   const allowed: readonly string[] = REPEAT_ROUNDS[round - 1].channels;
