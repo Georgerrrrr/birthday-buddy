@@ -12,6 +12,8 @@ import { BottomNav, TopNav } from "@/components/nav";
 import { ServiceWorker } from "@/components/pwa";
 import { MusicButton } from "@/components/music-button";
 import { PushChime } from "@/components/push-chime";
+import { UpdateWatcher } from "@/components/update-watcher";
+import { buildId } from "@/lib/build-id";
 import { ThemeButton } from "@/components/theme-button";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getDict } from "@/lib/i18n/server";
@@ -100,6 +102,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </footer>
           {user && <BottomNav />}
           <ServiceWorker />
+          <UpdateWatcher build={buildId()} />
         </I18nProvider>
         <PushChime />
       </body>
