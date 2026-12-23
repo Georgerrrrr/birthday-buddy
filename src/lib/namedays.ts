@@ -135,3 +135,13 @@ export function nextNameDay(name: string, today: CalendarDate): NameDay | null {
   }
   return best;
 }
+
+/** Public list for the name days page: fixed dates in calendar order, movable ones separately. */
+export function listNameDays() {
+  const pretty = (e: Entry) => ({ title: e.title, names: [...new Set(e.names.split(/\s+/).filter(Boolean))].map((n) => n[0].toUpperCase() + n.slice(1)) });
+  const fixed = ENTRIES.filter((e) => /^\d\d-\d\d$/.test(e.key)).sort((a, b) => a.key.localeCompare(b.key));
+  return {
+    fixed: fixed.map((e) => ({ month: Number(e.key.slice(0, 2)), day: Number(e.key.slice(3)), ...pretty(e) })),
+    movable: ENTRIES.filter((e) => !/^\d\d-\d\d$/.test(e.key)).map(pretty),
+  };
+}
