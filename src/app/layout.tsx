@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t, locale } = await getDict();
   const h = await headers();
   const path = h.get("x-site-path") ?? "/";
-  const pub = ["/", "/wishes", "/gift-ideas", "/namedays", "/privacy", "/terms"].includes(path);
+  const pub = ["/", "/namedays", "/privacy", "/terms"].includes(path) || /^\/(wishes|gift-ideas)(\/|$)/.test(path);
   const lp = (l: string) => (path === "/" ? `/${l}` : `/${l}${path}`);
   const forced = h.get("x-site-locale");
   return {
