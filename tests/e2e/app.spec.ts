@@ -256,10 +256,14 @@ test.describe("signed in", () => {
     // Mom (tomorrow) and Alex (in 7 days) × email, push, telegram
     expect(first).toMatchObject({ sent: 6, failed: 0 });
     const second = await (await request.get("/api/cron/reminders", auth)).json();
-    expect(second).toMatchObject({ sent: 0, skipped: 6 });
+    // The first reminders never repeat. From 13:00 (Sofia) the "Seen" repeat rounds for tomorrow's
+    // birthday may legitimately go out (push+telegram, plus email from 17:00), so allow for them.
+    const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Sofia" }).format(new Date()));
+    const repeats = hour < 13 || hour >= 22 ? 0 : hour < 17 ? 2 : hour < 20 ? 3 : 2;
+    expect(second).toMatchObject({ sent: repeats, skipped: 6, failed: 0 });
 
     const all = await mockCalls();
-    expect(all.filter((c) => c.url === "/smtp").length).toBe(2);
+    expect(all.filter((c) => c.url === "/smtp").length).toBe(2 + (hour >= 17 && hour < 20 ? 1 : 0));
     const tgTexts = all.filter((c) => c.url.includes("/sendMessage")).map((c) => JSON.parse(c.body).text);
     expect(tgTexts.some((t: string) => t.includes("Mom's birthday is tomorrow") && t.includes("turning"))).toBeTruthy();
     expect(tgTexts.some((t: string) => t.includes("Alex's birthday is in 7 days"))).toBeTruthy();
