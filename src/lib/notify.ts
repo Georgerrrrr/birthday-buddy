@@ -46,8 +46,10 @@ export async function userChannels(user: User, opts: { onTheDay: boolean }): Pro
     if (subs.length) out.push("push");
   }
   if (user.notifyTelegram && user.telegramChatId) out.push("telegram");
-  if (user.notifySms && user.phone) out.push("sms");
-  if (user.notifyCall && user.phone && opts.onTheDay) out.push("call");
+  // SMS and calls only when Twilio is really set up, so nobody counts on a message that cannot arrive.
+  const p = providers();
+  if (p.sms && user.notifySms && user.phone) out.push("sms");
+  if (p.call && user.notifyCall && user.phone && opts.onTheDay) out.push("call");
   return out;
 }
 

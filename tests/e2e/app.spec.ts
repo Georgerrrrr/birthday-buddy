@@ -181,14 +181,12 @@ test.describe("signed in", () => {
     expect(sw).toContain("bb-chime");
   });
 
-  test("settings: SMS needs a phone number, then saves", async ({ page }) => {
+  test("settings: SMS and calls are marked coming soon and switched off while Twilio is not set up", async ({ page }) => {
     await page.goto("/settings");
-    await page.locator("#phone").fill("");
-    await page.getByRole("button", { name: "Save settings" }).click();
-    await expect(page.getByText("Add a phone number to get texts or calls.")).toBeVisible();
-    await page.locator("#phone").fill("+359 888 123 456");
-    await page.locator("input[name=notifySms]").uncheck();
-    await page.locator("input[name=notifyCall]").uncheck();
+    await expect(page.locator("input[name=notifySms]")).toBeDisabled();
+    await expect(page.locator("input[name=notifyCall]")).toBeDisabled();
+    await expect(page.getByText("Soon", { exact: true })).toHaveCount(2);
+    await expect(page.locator("#phone")).toBeHidden();
     await page.getByRole("button", { name: "Save settings" }).click();
     await expect(page.getByText("Settings saved.")).toBeVisible();
   });

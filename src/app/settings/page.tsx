@@ -46,6 +46,7 @@ export default async function SettingsPage() {
         <SettingsForm
           timezones={timezones}
           push={{ vapidKey: available.push ? process.env.VAPID_PUBLIC_KEY! : null, devices }}
+          phoneChannels={available.sms}
           telegram={{ available: available.telegram, connected: Boolean(user.telegramChatId) }}
           user={{
             email: user.email,

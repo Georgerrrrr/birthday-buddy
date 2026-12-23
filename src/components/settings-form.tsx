@@ -23,14 +23,16 @@ type Props = {
   timezones: string[];
   push: { vapidKey: string | null; devices: number };
   telegram: { available: boolean; connected: boolean };
+  /** Twilio is set up on this server, so SMS and calls really go out. */
+  phoneChannels: boolean;
 };
 
-function Row({ name, checked, title, hint, free, children }: {
-  name: string; checked: boolean; title: string; hint?: string; free?: string; children?: React.ReactNode;
+function Row({ name, checked, title, hint, free, disabled, children }: {
+  name: string; checked: boolean; title: string; hint?: string; free?: string; disabled?: boolean; children?: React.ReactNode;
 }) {
   return (
     <div className="px-4 py-3.5">
-      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4">
+      <label className={`flex min-h-11 items-center justify-between gap-4 ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
         <span className="min-w-0">
           <span className="font-extrabold">{title}</span>
           {free && <span className="pill ml-2 align-middle">{free}</span>}
@@ -39,7 +41,8 @@ function Row({ name, checked, title, hint, free, children }: {
         <input
           type="checkbox"
           name={name}
-          defaultChecked={checked}
+          defaultChecked={disabled ? false : checked}
+          disabled={disabled}
           aria-label={title}
           className="relative h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-line transition before:absolute before:top-1 before:left-1 before:h-5 before:w-5 before:rounded-full before:bg-surface before:shadow before:transition checked:bg-accent checked:before:translate-x-5 focus-visible:outline-2 focus-visible:outline-accent"
         />
@@ -49,11 +52,11 @@ function Row({ name, checked, title, hint, free, children }: {
   );
 }
 
-export function SettingsForm({ user, timezones, push, telegram }: Props) {
+export function SettingsForm({ user, timezones, push, telegram, phoneChannels }: Props) {
   const t = useT();
   const s = t.settings;
   const [state, action, pending] = useActionState(updateSettings, undefined);
-  const [phoneNeeded, setPhoneNeeded] = useState(user.notifySms || user.notifyCall);
+  const [phoneNeeded, setPhoneNeeded] = useState(phoneChannels && (user.notifySms || user.notifyCall));
   const err = (k: string) => errorText(t, state?.errors?.[k]?.[0]);
 
   return (
@@ -65,7 +68,7 @@ export function SettingsForm({ user, timezones, push, telegram }: Props) {
       }}
       onChange={(e) => {
         const f = e.currentTarget;
-        setPhoneNeeded((f.elements.namedItem("notifySms") as HTMLInputElement).checked || (f.elements.namedItem("notifyCall") as HTMLInputElement).checked);
+        if (phoneChannels) setPhoneNeeded((f.elements.namedItem("notifySms") as HTMLInputElement).checked || (f.elements.namedItem("notifyCall") as HTMLInputElement).checked);
       }}
       className="space-y-8"
     >
@@ -81,8 +84,8 @@ export function SettingsForm({ user, timezones, push, telegram }: Props) {
               <TelegramConnect available={telegram.available} connected={telegram.connected} />
             </Row>
           )}
-          <Row name="notifySms" checked={user.notifySms} title={s.sms} hint={s.smsHint} free={t.ui.withPlus} />
-          <Row name="notifyCall" checked={user.notifyCall} title={s.call} hint={s.callHint} free={t.ui.withPlus} />
+          <Row name="notifySms" checked={user.notifySms} title={s.sms} hint={s.smsHint} free={phoneChannels ? t.ui.withPlus : t.ui.soon} disabled={!phoneChannels} />
+          <Row name="notifyCall" checked={user.notifyCall} title={s.call} hint={s.callHint} free={phoneChannels ? t.ui.withPlus : t.ui.soon} disabled={!phoneChannels} />
         </div>
         <div className={phoneNeeded || err("phone") ? "mt-3" : "mt-3 hidden"}>
           <label className="label" htmlFor="phone">{s.phone}</label>

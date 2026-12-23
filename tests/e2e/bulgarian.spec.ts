@@ -55,7 +55,7 @@ test("whole site in Bulgarian: switch, sign up, add, ideas", async ({ page }) =>
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Настройки", exact: true })).toBeVisible();
   await expect(page.getByText("Безплатно").first()).toBeVisible();
-  await expect(page.getByText("С плана Plus").first()).toBeVisible();
+  await expect(page.getByText("Скоро", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("radio", { name: /Праскова/ })).toHaveCount(0); // theme choice is off for now
 });
 
