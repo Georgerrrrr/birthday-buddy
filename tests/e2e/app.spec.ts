@@ -138,7 +138,7 @@ test.describe("signed in", () => {
     await expect(remind.getByText("Choose at least one.")).toBeVisible();
     await remind.getByRole("button", { name: "1 month before" }).click();
     await remind.getByRole("button", { name: "Save" }).click();
-    await expect(remind.getByText("Saved. We'll remind you then.")).toBeVisible();
+    await expect(remind.getByRole("button", { name: "Saved" })).toBeDisabled();
 
     const about = page.locator("#about");
     await about.locator("#about-notes").fill("Plays chess every Sunday.");

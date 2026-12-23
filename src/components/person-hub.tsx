@@ -229,10 +229,13 @@ export function AboutCard({ personId, name, interests, notes, labels }: {
 export function RemindCard({ personId, name, initial }: { personId: number; name: string; initial: number[] }) {
   const t = useT();
   const [days, setDays] = useState(initial);
-  const [status, setStatus] = useState<"" | "saved" | "none">("");
+  const [saved, setSaved] = useState(initial);
+  const [error, setError] = useState(false);
   const [pending, start] = useTransition();
+  const same = (a: number[], b: number[]) => a.length === b.length && a.every((d) => b.includes(d));
+  const changed = !same(days, saved);
   const toggle = (d: number) => {
-    setStatus("");
+    setError(false);
     setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]));
   };
   return (
@@ -240,31 +243,48 @@ export function RemindCard({ personId, name, initial }: { personId: number; name
       <h2 className={h2}>{t.hub.remind(name)}</h2>
       <p className="mt-1 text-sm text-muted">{t.hub.remindLead}</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        {t.hub.remindOptions.map(([d, label]) => (
-          <button key={d} type="button" aria-pressed={days.includes(d)} onClick={() => toggle(d)} className={days.includes(d) ? "chip-on" : "chip"}>
-            {label}
-          </button>
-        ))}
+        {t.hub.remindOptions.map(([d, label]) => {
+          const on = days.includes(d);
+          return (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggle(d)}
+              className={`chip gap-1.5 ${on ? "!border-accent !bg-soft !text-on-soft" : "text-muted"}`}
+            >
+              <span aria-hidden className={`flex h-4 w-4 items-center justify-center rounded-full border text-[10px] leading-none ${on ? "border-accent bg-accent text-on-accent" : "border-line"}`}>
+                {on ? "✓" : ""}
+              </span>
+              {label}
+            </button>
+          );
+        })}
       </div>
-      <div className="mt-4 flex items-center gap-3">
+      <div className="mt-5 border-t border-line pt-4">
         <button
           type="button"
-          className="btn-primary"
-          disabled={pending}
+          disabled={pending || (!changed && !error)}
+          className={`flex min-h-12 w-full items-center justify-center rounded-2xl px-5 text-base font-extrabold transition ${
+            changed || error ? "bg-ink text-surface hover:opacity-90" : "bg-green-100 text-green-800"
+          } disabled:cursor-default`}
           onClick={() => {
-            if (!days.length) return setStatus("none");
+            if (!days.length) return setError(true);
             start(async () => {
               const r = await setPersonRemindDays(personId, days);
-              setStatus(r.ok ? "saved" : "none");
+              if (r.ok) {
+                setSaved(days);
+                setError(false);
+              } else setError(true);
             });
           }}
         >
-          {t.hub.save}
+          {pending ? "…" : changed || error ? t.hub.saveChanges : `✓ ${t.hub.savedShort}`}
         </button>
-        {status && (
-          <span className={`text-sm font-bold ${status === "saved" ? "text-green-600" : "text-red-500"}`} role="status">
-            {status === "saved" ? t.hub.remindSaved : t.hub.remindNone}
-          </span>
+        {error && (
+          <p className="mt-2 text-center text-sm font-bold text-red-500" role="alert">
+            {t.hub.remindNone}
+          </p>
         )}
       </div>
     </section>
