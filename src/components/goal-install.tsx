@@ -23,7 +23,7 @@ export function GoalCard({ count }: { count: number }) {
       </div>
       <p className="mt-3 text-lg font-extrabold">{done ? t.goalDone : t.goalTitle(3 - count)}</p>
       {done && <p className="text-sm text-muted">{t.goalDoneLead}</p>}
-      <Link href={done ? "/card/new?special=1" : "/people/new"} className="btn-primary mt-3 w-full">{done ? `✨ ${t.goalCta}` : t.goalAdd}</Link>
+      {!done && <Link href="/people/new" className="btn-primary mt-3 w-full">{t.goalAdd}</Link>}
     </section>
   );
 }

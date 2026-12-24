@@ -2,7 +2,7 @@
 
 import { Lock, Send } from "lucide-react";
 import { useState } from "react";
-import { CardView } from "@/components/card-view";
+import { CardView, type CardData } from "@/components/card-view";
 import { cardQuery } from "@/lib/card";
 import { useLocale } from "@/lib/i18n/client";
 import { growthDicts } from "@/lib/i18n/growth";
@@ -13,10 +13,10 @@ export function CardMaker({ initialTo, initialFrom, wishes, unlocked, startSpeci
   const [to, setTo] = useState(initialTo);
   const [from, setFrom] = useState(initialFrom);
   const [msg, setMsg] = useState("");
-  const [special, setSpecial] = useState(unlocked && startSpecial);
+  const [look, setLook] = useState<CardData["look"]>(unlocked && startSpecial ? "gold" : "balloons");
   const [note, setNote] = useState("");
 
-  const card = { to: to.trim(), from: from.trim(), msg: msg.trim(), special };
+  const card = { to: to.trim(), from: from.trim(), msg: msg.trim(), look };
   const send = async () => {
     const url = `${location.origin}/${locale}/card?${cardQuery(card)}`;
     if (navigator.share) {
@@ -62,11 +62,12 @@ export function CardMaker({ initialTo, initialFrom, wishes, unlocked, startSpeci
         </div>
         <div>
           <span className="label">{t.makeStyle}</span>
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" aria-pressed={!special} className={`btn h-12 ${!special ? "btn-primary" : "btn-ghost"}`} onClick={() => setSpecial(false)}>{t.styleClassic}</button>
-            <button type="button" aria-pressed={special} disabled={!unlocked} className={`btn h-12 ${special ? "btn-primary" : "btn-ghost"}`} onClick={() => setSpecial(true)}>
-              {!unlocked && <Lock size={16} aria-hidden />} {t.styleSpecial}
-            </button>
+          <div className="grid grid-cols-3 gap-2">
+            {([["balloons", t.lookBalloons], ["candle", t.lookCandle], ["gold", t.lookGold]] as const).map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={look === k} disabled={k === "gold" && !unlocked} className={`btn h-12 px-2 text-sm ${look === k ? "btn-primary" : "btn-ghost"}`} onClick={() => setLook(k)}>
+                {k === "gold" && !unlocked && <Lock size={14} aria-hidden />} {label}
+              </button>
+            ))}
           </div>
           {!unlocked && <p className="mt-1.5 text-xs text-muted">{t.styleLocked}</p>}
         </div>

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { deleteLovedOne, updatePersonBasics, withLinks } from "@/app/actions/people";
 import { Avatar, shortDate } from "@/components/people-ui";
 import { PersonForm } from "@/components/person-form";
+import { cardEnabled } from "@/lib/card";
 import { AboutCard, IdeasHub, PersonTabs, PlanCard, PrepChecklist, RemindCard } from "@/components/person-hub";
 import { nextBirthday, parseReminderDays, todayIn } from "@/lib/birthdays";
 import { getLovedOne, requireUser } from "@/lib/dal";
@@ -80,7 +81,7 @@ export default async function PersonPage({ params }: PageProps<"/people/[id]">) 
         <PersonTabs
           panels={[
             { id: "gifts", label: t.hub.tabs.gifts, content: <IdeasHub show="gifts" personId={person.id} name={person.name} initial={ideas} shots={shotsMode(user.email)} /> },
-            { id: "wishes", label: t.hub.tabs.wishes, content: <IdeasHub show="wishes" personId={person.id} name={person.name} initial={ideas} /> },
+            { id: "wishes", label: t.hub.tabs.wishes, content: <IdeasHub show="wishes" personId={person.id} name={person.name} initial={ideas} cards={cardEnabled()} /> },
             {
               id: "prep",
               label: t.hub.tabs.prep,

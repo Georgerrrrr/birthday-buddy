@@ -127,7 +127,7 @@ function ShareRow({ text }: { text: string }) {
 }
 
 /** Gifts, ideas for the day and wishes, all visible straight away. */
-export function IdeasHub({ personId, name, initial, show, shots = "off" }: { personId: number; name: string; initial: IdeasWithLinks; show: "gifts" | "wishes"; shots?: "off" | "demo" | "paid" }) {
+export function IdeasHub({ personId, name, initial, show, shots = "off", cards = false }: { cards?: boolean; personId: number; name: string; initial: IdeasWithLinks; show: "gifts" | "wishes"; shots?: "off" | "demo" | "paid" }) {
   const t = useT();
   const locale = useLocale();
   const [ideas, setIdeas] = useState(initial);
@@ -154,9 +154,9 @@ export function IdeasHub({ personId, name, initial, show, shots = "off" }: { per
         <button type="button" className="btn-ghost mt-4 w-full" onClick={more} disabled={pending}>
           {pending ? t.ideas.thinking : t.hub.moreWishes}
         </button>
-        <Link href={`/card/new?to=${encodeURIComponent(name.trim().split(" ")[0])}`} className="btn-primary mt-3 w-full">
+        {cards && <Link href={`/card/new?to=${encodeURIComponent(name.trim().split(" ")[0])}`} className="btn-primary mt-3 w-full">
           🎂 {growthDicts[locale].landingCard}
-        </Link>
+        </Link>}
       </section>
     );
 

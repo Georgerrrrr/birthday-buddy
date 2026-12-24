@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Avatar } from "@/components/people-ui";
 import { InstallButton } from "@/components/pwa";
 import { getCurrentUser } from "@/lib/dal";
+import { cardEnabled } from "@/lib/card";
 import { TryOut } from "@/components/try-out";
 import { growthDicts } from "@/lib/i18n/growth";
 import { getDict } from "@/lib/i18n/server";
@@ -51,7 +52,6 @@ export default async function Landing() {
           <p className="mt-4 text-sm text-muted">{u.landingNote}</p>
           <div className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-sm font-bold">
             <a href="#try" className="text-accent underline-offset-4 hover:underline">{g.tryPill} →</a>
-            <Link href="/card/new" className="text-accent underline-offset-4 hover:underline">🎂 {g.landingCard}</Link>
           </div>
         </div>
 
@@ -91,7 +91,7 @@ export default async function Landing() {
         </div>
       </section>
 
-      <TryOut shots={shots} />
+      <TryOut shots={shots} cards={cardEnabled()} />
 
       <section id="how" className="scroll-mt-24 pb-16">
         <h2 className="text-2xl font-extrabold">{u.howItWorks}</h2>

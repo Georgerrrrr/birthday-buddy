@@ -9,7 +9,7 @@ import { useLocale, useT } from "@/lib/i18n/client";
 import { growthDicts } from "@/lib/i18n/growth";
 
 /** Try the site before signing up: name and date in, days left, a gift idea and a ready wish out. */
-export function TryOut({ shots }: { shots: boolean }) {
+export function TryOut({ shots, cards = false }: { shots: boolean; cards?: boolean }) {
   const t = growthDicts[useLocale()];
   const g = useT();
   const [name, setName] = useState("");
@@ -64,7 +64,7 @@ export function TryOut({ shots }: { shots: boolean }) {
               <p className="text-xl font-extrabold">{t.tryAsk}</p>
               <p className="mt-1 text-sm text-muted">{t.tryAskLead(ok.name)}</p>
               <Link href="/signup" className="btn-primary mt-4 h-[54px] w-full text-base">{t.tryRemind}</Link>
-              <Link href={`/card/new?to=${encodeURIComponent(ok.name.split(" ")[0])}`} className="btn-ghost mt-2 w-full">🎂 {t.tryCard}</Link>
+              {cards && <Link href={`/card/new?to=${encodeURIComponent(ok.name.split(" ")[0])}`} className="btn-ghost mt-2 w-full">🎂 {t.tryCard}</Link>}
               <button type="button" className="mt-2 min-h-11 w-full text-sm font-bold text-muted" onClick={() => { setRes(null); setName(""); setSeed((s) => s + 1); }}>{t.tryAnother}</button>
             </div>
           </div>

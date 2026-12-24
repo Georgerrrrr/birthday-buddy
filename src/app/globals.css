@@ -169,3 +169,11 @@ body {
   .animate-sheet, .animate-pop, .confetti-piece { animation: none !important; }
   .confetti-piece { display: none; }
 }
+
+@keyframes bb-float { 0%,100% { transform: translateY(0) rotate(-2deg) } 50% { transform: translateY(-18px) rotate(2deg) } }
+@keyframes bb-rise { from { transform: translateY(40px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes bb-flame { 0%,100% { transform: scale(1,1) } 50% { transform: scale(.92,1.08) } }
+@utility animate-float { animation: bb-float 5s ease-in-out infinite; }
+@utility animate-rise { animation: bb-rise .8s ease-out both; }
+@utility animate-flame { animation: bb-flame .6s ease-in-out infinite; transform-origin: 50% 90%; }
+@media (prefers-reduced-motion: reduce) { .animate-float, .animate-rise, .animate-flame { animation: none !important; } }
