@@ -56,7 +56,7 @@ async function profitshare(name: string, url: string): Promise<string | null> {
 // are accepted in Profitshare. A gift goes to the one shop that fits it; everything else stays on eMAG.
 const EXTRA_SHOPS: { id: string; label: string; match: RegExp; search: (q: string) => string }[] = [
   { id: "parfium", label: "parfium.bg", match: /парфюм|аромат|тоалетна вода|козмети|perfume|fragrance|cologne/i, search: (q) => `https://parfium.bg/#8a4c/fullscreen/m=and&q=${q}` },
-  { id: "decathlon", label: "Decathlon", match: /спорт|фитнес|йога|колело|велосипед|планин|туризъм|къмпинг|бягане|плуване|ски|sport|fitness|yoga|bike|hiking|camping|running/i, search: (q) => `https://www.decathlon.bg/search/?query=${q}` },
+  { id: "decathlon", label: "Decathlon", match: /спорт|фитнес|йога|колело|велосипед|планин|туризъм|къмпинг|бягане|плуване|ски екип|ски очила|sport|fitness|yoga|bike|hiking|camping|running/i, search: (q) => `https://www.decathlon.bg/search/?query=${q}` },
   { id: "dreboliiki", label: "Дреболийки", match: /персонализ|гравир|сувенир|чаша|декорац|рамка|забавен|подаръчен комплект|mug|personali[sz]ed|engraved|souvenir|decor/i, search: (q) => `https://dreboliiki.com/?s=${q}&post_type=product` },
 ];
 
