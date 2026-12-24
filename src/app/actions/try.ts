@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { builtinIdeas } from "@/lib/ideas-builtin";
 import { nextBirthday, todayIn } from "@/lib/birthdays";
 import { getLocale } from "@/lib/i18n/server";
-import { TRY_COOKIE } from "@/lib/try";
+import { TRY_COOKIE, tryEnabled } from "@/lib/try";
 import { JoinSchema } from "@/lib/validation";
 
 export type TryResult = { ok: true; name: string; days: number; turning: number | null; gift: { title: string; why: string }; wish: string } | { ok: false; message: "invalid" | "tooMany" };
@@ -21,6 +21,7 @@ function tooMany(key: string) {
 
 /** Try-out before sign-up: nothing is stored on the server. The entry waits in a cookie and is added to the account after sign-up. */
 export async function tryOut(formData: FormData): Promise<TryResult> {
+  if (!tryEnabled()) return { ok: false, message: "invalid" };
   const h = await headers();
   const ip = (h.get("cf-connecting-ip") ?? h.get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
   if (tooMany(ip)) return { ok: false, message: "tooMany" };

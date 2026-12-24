@@ -10,3 +10,6 @@ export const readTry = (raw: string | undefined) => {
     return null;
   }
 };
+
+/** The try-out before sign-up is built but switched off until TRY_ENABLED=1. */
+export const tryEnabled = () => process.env.TRY_ENABLED === "1";
