@@ -231,7 +231,7 @@ export function ProfileGifts({ personId, name, demo }: { personId: number; name:
         setRes({ error: "generic" });
       }
     });
-  const err = res?.error === "badFiles" ? t.hub.shotsBad : res?.error === "noKey" ? t.hub.shotsNoKey : res?.error === "limit" ? t.hub.shotsLimit : res?.error ? t.hub.shotsFail : null;
+  const err = res?.error === "badFiles" ? t.hub.shotsBad : res?.error === "noKey" ? t.hub.shotsNoKey : res?.error === "limit" ? t.hub.shotsLimit : res?.error === "busy" ? t.hub.shotsBusy : res?.error ? t.hub.shotsFail : null;
   return (
     <section id="shots" className="card scroll-mt-24 mt-4" data-testid="profile-gifts">
       <h2 className={h2}>{t.hub.shotsTitle}</h2>

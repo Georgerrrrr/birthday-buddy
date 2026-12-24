@@ -188,7 +188,7 @@ export async function importLovedOnes(
   return { added: rows.length };
 }
 
-export type ShotsResult = { gifts?: (Ideas["gifts"][number] & { links: ShopLink[] })[]; error?: "notFound" | "noKey" | "badFiles" | "limit" | "generic" };
+export type ShotsResult = { gifts?: (Ideas["gifts"][number] & { links: ShopLink[] })[]; error?: "notFound" | "noKey" | "badFiles" | "limit" | "busy" | "generic" };
 
 const SHOT_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
@@ -206,7 +206,8 @@ export async function giftsFromScreenshots(id: number, budget: string, formData:
     if (!mediaType || f.size > 2_000_000) return { error: "badFiles" };
     images.push({ mediaType, data: Buffer.from(await f.arrayBuffer()).toString("base64") });
   }
-  if (!takeShotQuota(user.id)) return { error: "limit" };
+  const quota = takeShotQuota(user.id);
+  if (quota !== "ok") return { error: quota === "site" ? "busy" : "limit" };
   try {
     const locale = await getLocale();
     const gifts = await giftsFromShots(images, person.name, budget.slice(0, 40), locale);

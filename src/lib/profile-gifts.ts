@@ -16,23 +16,26 @@ const OR_MODEL = process.env.OPENROUTER_MODEL || "google/gemma-4-31b-it:free";
 export type ShotsMode = "off" | "demo" | "paid";
 
 /**
- * Off unless the person's email is in SHOTS_ALLOWED_EMAILS (comma separated) and a key is set.
+ * Off unless a key is set and SHOTS_ALLOWED_EMAILS is "*" (everyone signed in) or lists the person's email (comma separated).
  * "paid" only when GEMINI_PAID=1 says the key has Google billing on (then Google does not use the content to improve its products).
  */
 export function shotsMode(email: string): ShotsMode {
   const allowed = (process.env.SHOTS_ALLOWED_EMAILS ?? "").toLowerCase().split(",").map((e) => e.trim()).filter(Boolean);
-  if (!hasShotAnalysis() || !allowed.includes(email.toLowerCase())) return "off";
+  if (!hasShotAnalysis() || !(allowed.includes("*") || allowed.includes(email.toLowerCase()))) return "off";
   return process.env.GEMINI_API_KEY && process.env.GEMINI_PAID === "1" ? "paid" : "demo";
 }
 
 const used = new Map<string, number>();
-/** Small daily limit per person (kept in memory; resets when the server restarts). */
-export function takeShotQuota(userId: number): boolean {
-  const key = `${userId}:${new Date().toISOString().slice(0, 10)}`;
-  const n = used.get(key) ?? 0;
-  if (n >= Number(process.env.SHOTS_DAILY_LIMIT ?? 5)) return false;
-  used.set(key, n + 1);
-  return true;
+/** Small daily limit per person and for the whole site (kept in memory; resets when the server restarts). */
+export function takeShotQuota(userId: number): "ok" | "person" | "site" {
+  const day = new Date().toISOString().slice(0, 10);
+  const key = `${userId}:${day}`;
+  const site = `site:${day}`;
+  if ((used.get(site) ?? 0) >= Number(process.env.SHOTS_SITE_DAILY_LIMIT ?? 100)) return "site";
+  if ((used.get(key) ?? 0) >= Number(process.env.SHOTS_DAILY_LIMIT ?? 5)) return "person";
+  used.set(key, (used.get(key) ?? 0) + 1);
+  used.set(site, (used.get(site) ?? 0) + 1);
+  return "ok";
 }
 
 export const hasShotAnalysis = () => Boolean(process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY);
