@@ -10,7 +10,10 @@ export type ShotImage = { mediaType: "image/jpeg" | "image/png" | "image/webp"; 
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
-export const hasShotAnalysis = () => Boolean(process.env.GEMINI_API_KEY);
+const OR_MODEL = process.env.OPENROUTER_MODEL || "google/gemma-4-31b-it:free";
+
+/** Gemini (paid) is for customers. OpenRouter free models are for our own tests only: their providers' data rules are unclear. */
+export const hasShotAnalysis = () => Boolean(process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY);
 
 /**
  * Reads screenshots the customer chose to upload and suggests gifts (Google Gemini API, paid tier:
@@ -24,6 +27,7 @@ export async function giftsFromShots(images: ShotImage[], name: string, budget: 
     "or anything private, never identify other people in the pictures, and never quote private messages. " +
     "Give exactly 5 gifts. Each 'why' is one short sentence about the interest, not about the profile. Price ranges are short, like €20-40. " +
     `Reply in ${locale === "bg" ? "Bulgarian" : "English"}. Prefer things easy to find in a big online shop.`;
+  if (!process.env.GEMINI_API_KEY) return viaOpenRouter(images, system, name, budget);
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
@@ -63,4 +67,31 @@ export async function giftsFromShots(images: ShotImage[], name: string, budget: 
   const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
   const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
   return Schema.parse(JSON.parse(text)).gifts.slice(0, 5);
+}
+
+async function viaOpenRouter(images: ShotImage[], system: string, name: string, budget: string): Promise<ShotGift[]> {
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${process.env.OPENROUTER_API_KEY}` },
+    body: JSON.stringify({
+      model: OR_MODEL,
+      max_tokens: 1500,
+      messages: [
+        { role: "system", content: `${system} Reply with JSON only: {"gifts":[{"title":"","why":"","priceRange":""}]}.` },
+        {
+          role: "user",
+          content: [
+            ...images.map((i) => ({ type: "image_url", image_url: { url: `data:${i.mediaType};base64,${i.data}` } })),
+            { type: "text", text: `Suggest gifts for ${name}.${budget ? ` Budget: ${budget}.` : ""}` },
+          ],
+        },
+      ],
+    }),
+    signal: AbortSignal.timeout(90_000),
+  });
+  if (!res.ok) throw new Error(`OpenRouter ${res.status}`);
+  const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  const text = json.choices?.[0]?.message?.content ?? "";
+  const m = text.match(/\{[\s\S]*\}/);
+  return Schema.parse(JSON.parse(m?.[0] ?? "")).gifts.slice(0, 5);
 }
