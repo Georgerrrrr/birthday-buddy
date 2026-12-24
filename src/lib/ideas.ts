@@ -4,7 +4,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import * as z from "zod";
 import type { LovedOne } from "@/db/schema";
 import { nextBirthday, todayIn, monthName } from "./birthdays";
-import { builtinIdeas } from "./ideas-builtin";
+import { builtinIdeas, guessGender } from "./ideas-builtin";
 
 const IdeasSchema = z.object({
   gifts: z
@@ -60,6 +60,7 @@ async function aiIdeas(
 
   const facts = [
     `Name: ${person.name}`,
+    guessGender(person.name, person.relationship ?? "") !== "u" && `Gender (use matching grammatical gender in the wishes): ${guessGender(person.name, person.relationship ?? "") === "m" ? "male" : "female"}`,
     person.relationship && `Relationship to me: ${person.relationship}`,
     `Birthday: ${monthName(person.birthMonth)} ${person.birthDay} (in ${next.daysUntil} days)`,
     next.turning && `Turning: ${next.turning}`,
@@ -78,7 +79,7 @@ async function aiIdeas(
     output_config: { effort: "low", format: betaZodOutputFormat(IdeasSchema) },
     system:
       "You help people make their loved ones' birthdays special. Give specific, personal, practical ideas " +
-      "based on what you're told about the person; avoid generic suggestions. Keep each item to one or two sentences. " +
+      "based on what you're told about the person; avoid generic suggestions. Keep each item to one or two sentences. If the gender is unknown, word the wishes so they need no gendered forms, and never write forms like здрав-slash-а. Make the wishes different each time. " +
       `Price ranges should be short, like "€20-40". Reply in ${locale === "bg" ? "Bulgarian" : "the language the description and interests are written in (English if unclear)"}.`,
     messages: [
       {

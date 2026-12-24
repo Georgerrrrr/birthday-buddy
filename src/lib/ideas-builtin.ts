@@ -136,21 +136,63 @@ function shuffle<T>(arr: T[]): T[] {
 
 export const looksBulgarian = (p: PersonInput) => /[\u0400-\u04FF]/.test(`${p.interests} ${p.notes} ${p.relationship} ${p.name}`);
 
-function wishes(p: PersonInput, bg: boolean): Wish[] {
-  const n = p.name;
-  const age = p.turning;
-  if (bg) {
-    return [
-      { tone: "Сърдечно", text: `Честит рожден ден, ${n}! 🎂 Благодаря ти, че си в живота ми. Пожелавам ти здраве, много усмивки и година, пълна с хубави моменти${age ? ` – ${age} ти отиват чудесно` : ""}. Обичам те!` },
-      { tone: "Забавно", text: `Честит рожден ден, ${n}! 🎉 ${age ? `${age} години, а изглеждаш все по-добре` : "Пак си с година по-мъдър/а, а изглеждаш все по-добре"} – сподели тайната! Да ти е сладка тортата и лек махмурлукът 😄` },
-      { tone: "Кратко съобщение", text: `Честит рожден ден, ${n}! 🥳 Бъди здрав/а и щастлив/а! Прегръдки!` },
-    ];
+export type Gender = "m" | "f" | "u";
+
+const REL_F = ["мама", "майка", "баба", "леля", "сестра", "дъщеря", "съпруга", "жена", "приятелка", "вуйна", "лелк", "братовчедка", "снаха", "зълва", "тъща", "свекърва", "племенница", "внучка", "кума", "колежка", "mother", "mom", "mum", "grandma", "grandmother", "sister", "wife", "girlfriend", "aunt", "daughter", "niece", "granddaughter"];
+const REL_M = ["татко", "тате", "баща", "дядо", "вуйчо", "чичо", "стрико", "брат", "син", "съпруг", "мъж", "приятел", "зет", "шурей", "свако", "племенник", "внук", "кум", "колега", "шеф", "father", "dad", "grandpa", "grandfather", "brother", "husband", "boyfriend", "uncle", "son", "nephew", "grandson"];
+const NAME_M = new Set(["никола", "георги", "добри", "васил", "ивайло", "кольо", "жоро", "пешо", "гошо", "митко", "тошо", "ivan", "georgi", "petar", "dimitar", "nikolay", "stefan", "todor", "boris", "plamen", "kiril", "nikola", "john", "david", "michael", "peter", "paul", "james", "mark", "tom", "alex"]);
+const NAME_U = new Set(["саша", "саши", "сашо", "сашко", "мони", "ники", "дани", "вики", "кали", "роси", "рени", "мими", "жени", "боби", "деси", "sasha", "alex", "sam", "toni", "тони", "ники", "наско", "mimi", "niki", "dani"]);
+
+/** Best guess of the person's gender from the relationship word first, then the first name. "u" when unsure. */
+export function guessGender(name: string, relationship = ""): Gender {
+  const words = relationship.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+  if (words.some((w) => REL_F.some((k) => w.startsWith(k)))) return "f";
+  if (words.some((w) => REL_M.some((k) => w.startsWith(k)))) return "m";
+  const first = (name.trim().toLowerCase().split(/[\s-]+/)[0] ?? "").replace(/[^\p{L}]/gu, "");
+  if (!first) return "u";
+  if (NAME_U.has(first)) return "u";
+  if (NAME_M.has(first)) return "m";
+  if (/[\u0400-\u04FF]/.test(first)) {
+    if (/[ая]$/.test(first)) return "f";
+    if (/[ьйцкнлртмдбвгзпсфхшчщжъ]$/.test(first)) return "m";
+    return first.endsWith("о") && first.length > 3 ? "m" : "u";
   }
+  return /(a|ia|ie|ine|elle|ette|yna)$/.test(first) ? "f" : "u";
+}
+
+// Bulgarian wishes: gendered words come from the person's gender; when unsure, no gendered word is used.
+const bgWish = (g: Gender, n: string, age: number | null) => {
+  const ag = (m: string, f: string, u: string) => (g === "m" ? m : g === "f" ? f : u);
+  const you = ag("здрав и щастлив", "здрава и щастлива", "със здраве и щастие");
+  const hand = ag("Нека всичко, за което мечтаеш, дойде при теб, мили", "Нека всичко, за което мечтаеш, дойде при теб, мила", "Нека всичко, за което мечтаеш, дойде при теб");
+  const wiser = age ? `${age} години, а изглеждаш все по-добре` : ag("Пак си с година по-мъдър, а изглеждаш все по-добре", "Пак си с година по-мъдра, а изглеждаш все по-добре", "Година по-мъдро, а все така страхотно");
+  const dear = ag("скъпи", "скъпа", "");
   return [
-    { tone: "Heartfelt", text: `Happy birthday, ${n}! 🎂 I'm so grateful to have you in my life. Wishing you health, lots of laughter and a year full of good moments${age ? `. ${age} looks wonderful on you` : ""}. Love you!` },
-    { tone: "Funny", text: `Happy birthday, ${n}! 🎉 ${age ? `${age} and still looking this good?` : "Another year wiser and somehow even cooler?"} Please share the secret. May your cake be big and your hangover small 😄` },
-    { tone: "Short text", text: `Happy birthday, ${n}! 🥳 Have the best day. Big hugs!` },
+    { tone: "Сърдечно", text: `Честит рожден ден, ${n}! 🎂 Благодаря ти, че си в живота ми. Пожелавам ти здраве, много усмивки и година, пълна с хубави моменти${age ? ` – ${age} ти отиват чудесно` : ""}. Обичам те!` },
+    { tone: "Забавно", text: `Честит рожден ден, ${n}! 🎉 ${wiser} – сподели тайната! Да ти е сладка тортата и лек махмурлукът 😄` },
+    { tone: "Кратко съобщение", text: `Честит рожден ден, ${n}! 🥳 Бъди ${you}! Прегръдки!` },
+    { tone: "Топло", text: `${n}, честит рожден ден! 💐 ${hand}. Да се смееш повече, да се тревожиш по-малко и да имаш до себе си хората, които обичаш.` },
+    { tone: "Забавно", text: `Честит рожден ден, ${n}! 🎈 Свещите на тортата вече са повече от тортата, но ти си все така ${ag("страхотен", "страхотна", "страхотно")}. Наздраве! 🥂` },
+    { tone: "Кратко съобщение", text: `Много години, ${n}! 🎁 Нека този ден е толкова хубав, колкото си ти. Весел празник${dear ? `, ${dear}` : ""}!` },
+    { tone: "Сърдечно", text: `${n}, днес е твоят ден! ✨ Радвам се, че те има. Желая ти мечтите да се сбъдват, а всеки ден да носи по една причина да се усмихнеш. Честит рожден ден!` },
+    { tone: "Кратко съобщение", text: `Честит рожден ден, ${n}! 🎂 Нека годината бъде щедра и успешна за теб. Чакам те на тортата!` },
   ];
+};
+const enWish = (n: string, age: number | null) => [
+  { tone: "Heartfelt", text: `Happy birthday, ${n}! 🎂 I'm so grateful to have you in my life. Wishing you health, lots of laughter and a year full of good moments${age ? `. ${age} looks wonderful on you` : ""}. Love you!` },
+  { tone: "Funny", text: `Happy birthday, ${n}! 🎉 ${age ? `${age} and still looking this good?` : "Another year wiser and somehow even cooler?"} Please share the secret. May your cake be big and your hangover small 😄` },
+  { tone: "Short text", text: `Happy birthday, ${n}! 🥳 Have the best day. Big hugs!` },
+  { tone: "Warm", text: `${n}, happy birthday! 💐 May everything you dream of find its way to you this year. Laugh more, worry less, and keep the people you love close.` },
+  { tone: "Funny", text: `Happy birthday, ${n}! 🎈 There are more candles than cake now, but you're still brilliant. Cheers! 🥂` },
+  { tone: "Short text", text: `Many happy returns, ${n}! 🎁 Hope today is as wonderful as you are.` },
+  { tone: "Heartfelt", text: `${n}, today is your day! ✨ I'm so glad you exist. Wishing you dreams that come true and a reason to smile every day. Happy birthday!` },
+];
+
+/** Three wishes, a different random mix each call (one per tone), in the right gender. */
+function wishes(p: PersonInput, bg: boolean): Wish[] {
+  const pool = bg ? bgWish(guessGender(p.name, p.relationship), p.name, p.turning) : enWish(p.name, p.turning);
+  const picked = shuffle(pool).slice(0, 3);
+  return picked.sort((a, b) => a.tone.localeCompare(b.tone, "bg"));
 }
 
 /** With a locale, everything is in that one language; without, it follows the text the person was described in. */

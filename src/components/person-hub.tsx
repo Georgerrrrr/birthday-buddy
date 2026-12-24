@@ -127,7 +127,7 @@ export function IdeasHub({ personId, name, initial, show }: { personId: number; 
     return (
       <section id="wishes" className="card scroll-mt-24">
         <h2 className={h2}>{t.hub.wishes}</h2>
-        <ul className="mt-4 space-y-3">
+        <ul className={`mt-4 space-y-3 ${pending ? "opacity-50" : ""}`}>
           {ideas.wishes.map((w) => (
             <li key={w.text} className="rounded-2xl bg-soft/50 p-4">
               <p className="leading-relaxed whitespace-pre-line">{w.text}</p>
@@ -135,6 +135,9 @@ export function IdeasHub({ personId, name, initial, show }: { personId: number; 
             </li>
           ))}
         </ul>
+        <button type="button" className="btn-ghost mt-4 w-full" onClick={more} disabled={pending}>
+          {pending ? t.ideas.thinking : t.hub.moreWishes}
+        </button>
       </section>
     );
 
