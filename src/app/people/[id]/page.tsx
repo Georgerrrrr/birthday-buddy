@@ -9,6 +9,7 @@ import { nextBirthday, parseReminderDays, todayIn } from "@/lib/birthdays";
 import { getLovedOne, requireUser } from "@/lib/dal";
 import { nextNameDay } from "@/lib/namedays";
 import { getDict } from "@/lib/i18n/server";
+import { shotsMode } from "@/lib/profile-gifts";
 import { builtinIdeas } from "@/lib/ideas-builtin";
 
 export default async function PersonPage({ params }: PageProps<"/people/[id]">) {
@@ -78,7 +79,7 @@ export default async function PersonPage({ params }: PageProps<"/people/[id]">) 
       <div className="mt-4">
         <PersonTabs
           panels={[
-            { id: "gifts", label: t.hub.tabs.gifts, content: <IdeasHub show="gifts" personId={person.id} name={person.name} initial={ideas} /> },
+            { id: "gifts", label: t.hub.tabs.gifts, content: <IdeasHub show="gifts" personId={person.id} name={person.name} initial={ideas} shots={shotsMode(user.email)} /> },
             { id: "wishes", label: t.hub.tabs.wishes, content: <IdeasHub show="wishes" personId={person.id} name={person.name} initial={ideas} /> },
             {
               id: "prep",

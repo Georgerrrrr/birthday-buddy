@@ -125,7 +125,7 @@ function ShareRow({ text }: { text: string }) {
 }
 
 /** Gifts, ideas for the day and wishes, all visible straight away. */
-export function IdeasHub({ personId, name, initial, show }: { personId: number; name: string; initial: IdeasWithLinks; show: "gifts" | "wishes" }) {
+export function IdeasHub({ personId, name, initial, show, shots = "off" }: { personId: number; name: string; initial: IdeasWithLinks; show: "gifts" | "wishes"; shots?: "off" | "demo" | "paid" }) {
   const t = useT();
   const [ideas, setIdeas] = useState(initial);
   const [extra, setExtra] = useState("");
@@ -194,7 +194,7 @@ export function IdeasHub({ personId, name, initial, show }: { personId: number; 
         </div>
       </section>
 
-      <ProfileGifts personId={personId} name={name} />
+      {shots !== "off" && <ProfileGifts personId={personId} name={name} demo={shots === "demo"} />}
     </>
   );
 }
@@ -213,7 +213,7 @@ async function shrink(file: File): Promise<File> {
 }
 
 /** The customer adds screenshots of a loved one's profile; we suggest gifts and keep nothing. */
-export function ProfileGifts({ personId, name }: { personId: number; name: string }) {
+export function ProfileGifts({ personId, name, demo }: { personId: number; name: string; demo: boolean }) {
   const t = useT();
   const [files, setFiles] = useState<File[]>([]);
   const [res, setRes] = useState<ShotsResult | null>(null);
@@ -231,12 +231,12 @@ export function ProfileGifts({ personId, name }: { personId: number; name: strin
         setRes({ error: "generic" });
       }
     });
-  const err = res?.error === "badFiles" ? t.hub.shotsBad : res?.error === "noKey" ? t.hub.shotsNoKey : res?.error ? t.hub.shotsFail : null;
+  const err = res?.error === "badFiles" ? t.hub.shotsBad : res?.error === "noKey" ? t.hub.shotsNoKey : res?.error === "limit" ? t.hub.shotsLimit : res?.error ? t.hub.shotsFail : null;
   return (
     <section id="shots" className="card scroll-mt-24 mt-4" data-testid="profile-gifts">
       <h2 className={h2}>{t.hub.shotsTitle}</h2>
       <p className="mt-1 text-sm text-muted">{t.hub.shotsLead(name)}</p>
-      <p className="mt-2 rounded-2xl bg-soft/50 p-3 text-xs text-muted">{t.hub.shotsPrivacy}</p>
+      <p className="mt-2 rounded-2xl bg-soft/50 p-3 text-xs text-muted">{demo ? t.hub.shotsDemo : t.hub.shotsPrivacy}</p>
       <label className="btn-ghost mt-3 w-full cursor-pointer">
         {t.hub.shotsAdd}
         <input

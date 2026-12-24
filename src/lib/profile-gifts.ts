@@ -13,6 +13,28 @@ const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const OR_MODEL = process.env.OPENROUTER_MODEL || "google/gemma-4-31b-it:free";
 
 /** Gemini (paid) is for customers. OpenRouter free models are for our own tests only: their providers' data rules are unclear. */
+export type ShotsMode = "off" | "demo" | "paid";
+
+/**
+ * Off unless the person's email is in SHOTS_ALLOWED_EMAILS (comma separated) and a key is set.
+ * "paid" only when GEMINI_PAID=1 says the key has Google billing on (then Google does not use the content to improve its products).
+ */
+export function shotsMode(email: string): ShotsMode {
+  const allowed = (process.env.SHOTS_ALLOWED_EMAILS ?? "").toLowerCase().split(",").map((e) => e.trim()).filter(Boolean);
+  if (!hasShotAnalysis() || !allowed.includes(email.toLowerCase())) return "off";
+  return process.env.GEMINI_API_KEY && process.env.GEMINI_PAID === "1" ? "paid" : "demo";
+}
+
+const used = new Map<string, number>();
+/** Small daily limit per person (kept in memory; resets when the server restarts). */
+export function takeShotQuota(userId: number): boolean {
+  const key = `${userId}:${new Date().toISOString().slice(0, 10)}`;
+  const n = used.get(key) ?? 0;
+  if (n >= Number(process.env.SHOTS_DAILY_LIMIT ?? 5)) return false;
+  used.set(key, n + 1);
+  return true;
+}
+
 export const hasShotAnalysis = () => Boolean(process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY);
 
 /**
