@@ -56,8 +56,8 @@ async function profitshare(name: string, url: string): Promise<string | null> {
 // are accepted in Profitshare. A gift goes to the one shop that fits it; everything else stays on eMAG.
 const EXTRA_SHOPS: { id: string; label: string; match: RegExp; search: (q: string) => string }[] = [
   { id: "parfium", label: "parfium.bg", match: /парфюм|аромат|тоалетна вода|козмети|perfume|fragrance|cologne/i, search: (q) => `https://parfium.bg/#8a4c/fullscreen/m=and&q=${q}` },
-  { id: "decathlon", label: "Decathlon", match: /спорт|фитнес|йога|колело|велосипед|планин|туризъм|къмпинг|бягане|плуване|ски екип|ски очила|sport|fitness|yoga|bike|hiking|camping|running/i, search: (q) => `https://www.decathlon.bg/search/?query=${q}` },
-  { id: "dreboliiki", label: "Дреболийки", match: /фотокниг|фото албум|албум|рамка за снимк|буркан|персонализ|гравир|сувенир|чаша|декорац|рамка|забавен|подаръчен комплект|mug|personali[sz]ed|engraved|souvenir|decor/i, search: (q) => `https://dreboliiki.com/?s=${q}&post_type=product` },
+  { id: "decathlon", label: "Decathlon", match: /спорт|фитнес|йога|колело|велосипед|планин|къмпинг|бягане|плуване|ски екип|ски очила|sport|fitness|yoga|bike|hiking|camping|running/i, search: (q) => `https://www.decathlon.bg/search/?query=${q}` },
+  { id: "dreboliiki", label: "Дреболийки", match: /чаша|чаши|mug/i, search: (q) => `https://dreboliiki.com/?s=${q}&post_type=product` },
 ];
 
 export async function shopLinks(title: string, locale: Locale): Promise<ShopLink[]> {
@@ -65,7 +65,7 @@ export async function shopLinks(title: string, locale: Locale): Promise<ShopLink
   if (locale === "bg") {
     const on = (process.env.PROFITSHARE_SHOPS ?? "").split(",").map((x) => x.trim());
     const shop = EXTRA_SHOPS.find((x) => on.includes(x.id) && x.match.test(title));
-    // The matching shop is searched for the word that matched (e.g. "фотокниг"), which finds far more
+    // The matching shop is searched for the word that matched (e.g. "чаша"), which finds far more
     // than the whole gift title; eMAG stays as the second, broader choice.
     const word = shop && title.match(shop.match)?.[0];
     const shopUrl = shop && word ? await profitshare(`BB ${title}`, shop.search(encodeURIComponent(word))) : null;
