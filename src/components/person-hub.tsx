@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, ExternalLink, MessageCircle, RefreshCw, Send, Smartphone } from "lucide-react";
+import { Check, Copy, ExternalLink, RefreshCw, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { getIdeas, setPersonRemindDays, updatePersonAbout, type IdeasWithLinks } from "@/app/actions/people";
@@ -75,38 +75,51 @@ export function PrepChecklist({ personId, year, daysUntil }: { personId: number;
 function ShareRow({ text }: { text: string }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
+  const [open, setOpen] = useState(false);
   const enc = encodeURIComponent(text);
-  const icon = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-accent";
+  const copy = () => {
+    navigator.clipboard?.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  };
+  // On a phone the system share sheet lists every installed app (Messenger, Viber, WhatsApp, SMS...).
+  const send = async () => {
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
+      }
+    }
+    setOpen((o) => !o);
+  };
+  const item = "flex min-h-11 items-center rounded-xl px-4 text-sm font-bold hover:bg-soft";
   return (
-    <div className="mt-3 flex items-center gap-2">
-      <a
-        className="btn min-h-11 flex-1 px-4 text-sm text-white"
-        style={{ background: "#25D366" }}
-        href={`https://wa.me/?text=${enc}`}
-        target="_blank"
-        rel="noopener"
-      >
-        <MessageCircle size={17} aria-hidden />WhatsApp
-      </a>
-      <button
-        type="button"
-        className={icon}
-        aria-label={copied ? t.hub.copied : t.hub.copy}
-        title={t.hub.copy}
-        onClick={() => {
-          navigator.clipboard?.writeText(text);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        }}
-      >
-        {copied ? <Check size={17} aria-hidden /> : <Copy size={17} aria-hidden />}
-      </button>
-      <a className={icon} href={`viber://forward?text=${enc}`} aria-label="Viber" title="Viber">
-        <Send size={17} aria-hidden />
-      </a>
-      <a className={icon} href={`sms:?&body=${enc}`} aria-label="SMS" title="SMS">
-        <Smartphone size={17} aria-hidden />
-      </a>
+    <div className="mt-3">
+      <div className="flex items-center gap-2">
+        <button type="button" className="btn-primary min-h-11 flex-1 px-4 text-sm" onClick={send} aria-expanded={open}>
+          <Send size={17} aria-hidden />{t.hub.send}
+        </button>
+        <button
+          type="button"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-accent"
+          aria-label={copied ? t.hub.copied : t.hub.copy}
+          title={t.hub.copy}
+          onClick={copy}
+        >
+          {copied ? <Check size={17} aria-hidden /> : <Copy size={17} aria-hidden />}
+        </button>
+      </div>
+      {open && (
+        <div className="mt-2 flex flex-col rounded-2xl border border-line bg-surface p-1">
+          <a className={item} href={`https://wa.me/?text=${enc}`} target="_blank" rel="noopener">WhatsApp</a>
+          <a className={item} href={`viber://forward?text=${enc}`}>Viber</a>
+          <a className={item} href={`sms:?&body=${enc}`}>SMS</a>
+          <a className={item} href="https://www.messenger.com/" target="_blank" rel="noopener" onClick={copy}>Messenger</a>
+        </div>
+      )}
+      {copied && open && <p className="mt-2 text-xs text-muted">{t.hub.pasteHint}</p>}
     </div>
   );
 }
