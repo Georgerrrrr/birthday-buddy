@@ -1,0 +1,352 @@
+"use client";
+
+import { Check, Copy, ExternalLink, MessageCircle, RefreshCw, Send, Smartphone } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, useSyncExternalStore, useTransition } from "react";
+import { getIdeas, setPersonRemindDays, updatePersonAbout, type IdeasWithLinks } from "@/app/actions/people";
+import { useT } from "@/lib/i18n/client";
+
+const h2 = "text-xl font-extrabold";
+
+function subscribePrep(cb: () => void) {
+  window.addEventListener("bb-prep", cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener("bb-prep", cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+
+/** Prep steps for this birthday; ticks are remembered on this device for this year. */
+export function PrepChecklist({ personId, year, daysUntil }: { personId: number; year: number; daysUntil: number }) {
+  const t = useT();
+  const key = `bb-prep-${personId}-${year}`;
+  const raw = useSyncExternalStore(subscribePrep, () => localStorage.getItem(key) ?? "[]", () => "[]");
+  let done: number[] = [];
+  try {
+    done = JSON.parse(raw);
+  } catch {}
+  const toggle = (d: number) => {
+    const next = done.includes(d) ? done.filter((x) => x !== d) : [...done, d];
+    localStorage.setItem(key, JSON.stringify(next));
+    window.dispatchEvent(new Event("bb-prep"));
+  };
+  // The step that matters right now: the latest one whose time has come.
+  const due = t.hub.tasks.filter(([d]) => daysUntil <= d);
+  const nowStep = due.length ? due[due.length - 1][0] : t.hub.tasks[0][0];
+
+  return (
+    <section id="prep" className="card scroll-mt-24">
+      <h2 className={h2}>{t.hub.prep}</h2>
+      <p className="mt-1 text-sm text-muted">{t.hub.prepLead}</p>
+      <ol className="mt-3 space-y-1">
+        {t.hub.tasks.map(([d, title, text]) => {
+          const checked = done.includes(d);
+          const isNow = d === nowStep && !checked;
+          return (
+            <li key={d}>
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={checked}
+                onClick={() => toggle(d)}
+                className={`flex w-full items-start gap-3 rounded-2xl p-3 text-left transition ${isNow ? "bg-soft" : ""} ${checked ? "opacity-55" : ""}`}
+              >
+                <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${checked ? "border-accent bg-accent text-on-accent" : "border-line"}`}>
+                  {checked && <Check size={14} strokeWidth={3} aria-hidden />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className={`font-extrabold ${checked ? "line-through" : ""}`}>{title}</span>
+                    {isNow && <span className="pill bg-accent text-on-accent">{t.hub.now}</span>}
+                  </span>
+                  {isNow && <span className="mt-0.5 block text-sm text-muted">{text}</span>}
+                </span>
+                <span className="shrink-0 text-xs font-bold text-muted">{t.hub.by(d)}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function ShareRow({ text }: { text: string }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  const enc = encodeURIComponent(text);
+  const icon = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-accent";
+  return (
+    <div className="mt-3 flex items-center gap-2">
+      <a
+        className="btn min-h-11 flex-1 px-4 text-sm text-white"
+        style={{ background: "#25D366" }}
+        href={`https://wa.me/?text=${enc}`}
+        target="_blank"
+        rel="noopener"
+      >
+        <MessageCircle size={17} aria-hidden />WhatsApp
+      </a>
+      <button
+        type="button"
+        className={icon}
+        aria-label={copied ? t.hub.copied : t.hub.copy}
+        title={t.hub.copy}
+        onClick={() => {
+          navigator.clipboard?.writeText(text);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        }}
+      >
+        {copied ? <Check size={17} aria-hidden /> : <Copy size={17} aria-hidden />}
+      </button>
+      <a className={icon} href={`viber://forward?text=${enc}`} aria-label="Viber" title="Viber">
+        <Send size={17} aria-hidden />
+      </a>
+      <a className={icon} href={`sms:?&body=${enc}`} aria-label="SMS" title="SMS">
+        <Smartphone size={17} aria-hidden />
+      </a>
+    </div>
+  );
+}
+
+/** Gifts, ideas for the day and wishes, all visible straight away. */
+export function IdeasHub({ personId, name, initial, show }: { personId: number; name: string; initial: IdeasWithLinks; show: "gifts" | "wishes" }) {
+  const t = useT();
+  const [ideas, setIdeas] = useState(initial);
+  const [extra, setExtra] = useState("");
+  const [pending, start] = useTransition();
+  const more = () =>
+    start(async () => {
+      const r = await getIdeas(personId, extra);
+      if (r.ideas) setIdeas(r.ideas);
+    });
+
+  if (show === "wishes")
+    return (
+      <section id="wishes" className="card scroll-mt-24">
+        <h2 className={h2}>{t.hub.wishes}</h2>
+        <ul className="mt-4 space-y-3">
+          {ideas.wishes.map((w) => (
+            <li key={w.text} className="rounded-2xl bg-soft/50 p-4">
+              <p className="leading-relaxed whitespace-pre-line">{w.text}</p>
+              <ShareRow text={w.text} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+
+  return (
+    <>
+      <section id="gifts" className="card scroll-mt-24">
+        <h2 className={h2}>{t.hub.gifts}</h2>
+        <p className="mt-1 text-sm text-muted">{t.hub.giftsLead(name)}</p>
+        <ul className={`mt-4 space-y-3 ${pending ? "opacity-50" : ""}`}>
+          {ideas.gifts.map((g) => (
+            <li key={g.title} className="rounded-2xl bg-soft/50 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-extrabold">{g.title}</p>
+                <span className="pill shrink-0">{g.priceRange}</span>
+              </div>
+              <p className="mt-1 text-sm text-muted">{g.why}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                {g.links.map((l, i) =>
+                  i === 0 ? (
+                    <a key={l.label} href={l.url} target="_blank" rel="sponsored noopener" className="btn-primary min-h-10 px-4 py-2 text-sm">
+                      <ExternalLink size={15} aria-hidden />
+                      {`${t.hub.shop} · ${l.label}`}
+                    </a>
+                  ) : (
+                    <a key={l.label} href={l.url} target="_blank" rel="sponsored noopener" className="text-sm font-bold text-muted underline-offset-2 hover:underline">
+                      {`${t.hub.search} · ${l.label}`}
+                    </a>
+                  ),
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <input className="input" value={extra} onChange={(e) => setExtra(e.target.value)} placeholder={t.hub.extraPh} maxLength={500} />
+          <button type="button" className="btn-ghost shrink-0" onClick={more} disabled={pending}>
+            <RefreshCw size={16} className={pending ? "animate-spin" : ""} aria-hidden />
+            {t.hub.moreIdeas}
+          </button>
+        </div>
+      </section>
+
+
+    </>
+  );
+}
+
+/** Interests and description: shown openly, because they drive the ideas. */
+export function AboutCard({ personId, name, interests, notes, labels }: {
+  personId: number; name: string; interests: string; notes: string;
+  labels: { title: string; interests: string; interestsPh: string; description: string; descriptionPh: string; save: string; saved: string };
+}) {
+  const router = useRouter();
+  const [i, setI] = useState(interests);
+  const [n, setN] = useState(notes);
+  const [saved, setSaved] = useState(false);
+  const [pending, start] = useTransition();
+  const dirty = i !== interests || n !== notes;
+  return (
+    <section id="about" className="card scroll-mt-24">
+      <h2 className={h2}>{labels.title.replace("{name}", name)}</h2>
+      <div className="mt-4 space-y-4">
+        <div>
+          <label className="label" htmlFor="about-interests">{labels.interests}</label>
+          <input id="about-interests" className="input" value={i} onChange={(e) => { setI(e.target.value); setSaved(false); }} placeholder={labels.interestsPh} maxLength={500} />
+        </div>
+        <div>
+          <label className="label" htmlFor="about-notes">{labels.description}</label>
+          <textarea id="about-notes" className="input resize-y" rows={3} value={n} onChange={(e) => { setN(e.target.value); setSaved(false); }} placeholder={labels.descriptionPh} maxLength={2000} />
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={pending || !dirty}
+            onClick={() => start(async () => {
+              await updatePersonAbout(personId, i, n);
+              setSaved(true);
+              router.refresh();
+            })}
+          >
+            {labels.save}
+          </button>
+          {saved && <span className="text-sm font-bold text-green-600" role="status">{labels.saved}</span>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** When to remind about this person only. */
+export function RemindCard({ personId, name, initial }: { personId: number; name: string; initial: number[] }) {
+  const t = useT();
+  const [days, setDays] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const [error, setError] = useState(false);
+  const [pending, start] = useTransition();
+  const same = (a: number[], b: number[]) => a.length === b.length && a.every((d) => b.includes(d));
+  const changed = !same(days, saved);
+  const toggle = (d: number) => {
+    setError(false);
+    setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]));
+  };
+  return (
+    <section id="remind" className="card scroll-mt-24">
+      <h2 className={h2}>{t.hub.remind(name)}</h2>
+      <p className="mt-1 text-sm text-muted">{t.hub.remindLead}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {t.hub.remindOptions.map(([d, label]) => {
+          const on = days.includes(d);
+          return (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggle(d)}
+              className={`chip gap-1.5 ${on ? "!border-accent !bg-soft !text-on-soft" : "text-muted"}`}
+            >
+              <span aria-hidden className={`flex h-4 w-4 items-center justify-center rounded-full border text-[10px] leading-none ${on ? "border-accent bg-accent text-on-accent" : "border-line"}`}>
+                {on ? "✓" : ""}
+              </span>
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-5 border-t border-line pt-4">
+        <button
+          type="button"
+          disabled={pending || (!changed && !error)}
+          className={`flex min-h-12 w-full items-center justify-center rounded-2xl px-5 text-base font-extrabold transition ${
+            changed || error ? "bg-ink text-surface hover:opacity-90" : "bg-green-100 text-green-800"
+          } disabled:cursor-default`}
+          onClick={() => {
+            if (!days.length) return setError(true);
+            start(async () => {
+              const r = await setPersonRemindDays(personId, days);
+              if (r.ok) {
+                setSaved(days);
+                setError(false);
+              } else setError(true);
+            });
+          }}
+        >
+          {pending ? "…" : changed || error ? t.hub.saveChanges : `✓ ${t.hub.savedShort}`}
+        </button>
+        {error && (
+          <p className="mt-2 text-center text-sm font-bold text-red-500" role="alert">
+            {t.hub.remindNone}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Calm tabs: one thing at a time. Opens the tab named in the link (#gifts, #wishes…). */
+export function PersonTabs({ panels }: { panels: { id: string; label: string; content: React.ReactNode }[] }) {
+  const ids = panels.map((p) => p.id);
+  const hash = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("hashchange", cb);
+      return () => window.removeEventListener("hashchange", cb);
+    },
+    () => window.location.hash.slice(1),
+    () => "",
+  );
+  const [picked, setPicked] = useState<string | null>(null);
+  const active = picked ?? (ids.includes(hash) ? hash : ids[0]);
+  return (
+    <div>
+      <div role="tablist" className="grid grid-cols-4 gap-1 rounded-full bg-surface p-1 shadow-sm">
+        {panels.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            role="tab"
+            id={`tab-${p.id}`}
+            aria-selected={active === p.id}
+            aria-controls={`panel-${p.id}`}
+            onClick={() => {
+              setPicked(p.id);
+              history.replaceState(null, "", `#${p.id}`);
+            }}
+            className={`min-h-11 truncate rounded-full px-1 text-[13px] font-extrabold transition sm:text-sm ${active === p.id ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      {panels.map((p) => (
+        <div key={p.id} role="tabpanel" id={`panel-${p.id}`} aria-labelledby={`tab-${p.id}`} hidden={active !== p.id} className="mt-3 space-y-5">
+          {p.content}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function PlanCard({ plan, title }: { plan: { title: string; details: string }[]; title: string }) {
+  if (!plan.length) return null;
+  return (
+    <section className="card">
+      <h2 className={h2}>{title}</h2>
+      <ul className="mt-3 space-y-2">
+        {plan.map((p) => (
+          <li key={p.title} className="rounded-2xl bg-soft/50 p-4">
+            <p className="font-extrabold">{p.title}</p>
+            <p className="mt-1 text-sm text-muted">{p.details}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

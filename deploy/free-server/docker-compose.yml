@@ -1,0 +1,32 @@
+# Birthday Buddy on a free always-on server, reached through the same Cloudflare
+# Tunnel as today: no open ports, no certificates to manage, same domain.
+#   cd ~/birthday-buddy && docker compose -f deploy/free-server/docker-compose.yml up -d --build
+services:
+  app:
+    build: ../..
+    restart: unless-stopped
+    env_file: ../../.env
+    environment:
+      DATABASE_URL: file:/data/birthday-buddy.db
+      HOSTNAME: 0.0.0.0
+    volumes:
+      - data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      # Cloudflare Zero Trust > Networks > Tunnels > your tunnel > the token. Its public
+      # hostname birthdaybuddy.party must point at http://app:3000.
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?put TUNNEL_TOKEN in deploy/free-server/.env}
+    depends_on:
+      - app
+
+volumes:
+  data:

@@ -1,26 +1,61 @@
 {
-  "name": "bb-scaffold",
+  "name": "birthday-buddy",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+    "start": "node --env-file-if-exists=.env .next/standalone/server.js",
+    "lint": "eslint",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "test": "tsx --test tests/*.test.ts",
+    "reminders": "curl -s -H \"Authorization: Bearer $CRON_SECRET\" ${APP_URL:-http://localhost:3000}/api/cron/reminders",
+    "push:keys": "tsx scripts/vapid-keys.ts",
+    "telegram:setup": "node --env-file-if-exists=.env --import tsx scripts/telegram-setup.ts",
+    "postbuild": "node scripts/postbuild.mjs",
+    "test:e2e": "playwright test",
+    "build:compat": "cross-env NEXT_COMPAT_BUILD=1 next build --webpack && node scripts/postbuild.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@libsql/client": "^0.18.0",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
+    "bcryptjs": "^3.0.3",
+    "drizzle-orm": "^0.45.4",
+    "jose": "^6.3.1",
+    "lucide-react": "^1.94.0",
     "next": "16.5.3",
+    "nodemailer": "^10.6.8",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "resend": "^6.50.0",
+    "server-only": "^0.0.1",
+    "twilio": "^6.4.1",
+    "web-push": "^4.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@tailwindcss/postcss": "^4.3.3",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/smtp-server": "^3.5.13",
+    "@types/web-push": "^3.6.4",
+    "cross-env": "^10.1.0",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "smtp-server": "^3.22.1",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
