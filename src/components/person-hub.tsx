@@ -168,6 +168,7 @@ export function IdeasHub({ personId, name, initial, show }: { personId: number; 
             </li>
           ))}
         </ul>
+        <p className="mt-3 text-xs text-muted">{t.hub.affiliateNote}</p>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
           <input className="input" value={extra} onChange={(e) => setExtra(e.target.value)} placeholder={t.hub.extraPh} maxLength={500} />
           <button type="button" className="btn-ghost shrink-0" onClick={more} disabled={pending}>
