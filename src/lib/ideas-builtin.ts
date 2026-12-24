@@ -1,8 +1,9 @@
 // Gift ideas, plans and wishes that work with no AI and no network.
 // Matches the person's interests and description against a small catalog.
 import { BG } from "./ideas-bg";
+import { GIFT_SEARCH } from "./gift-search";
 
-export type Gift = { title: string; why: string; priceRange: string };
+export type Gift = { title: string; why: string; priceRange: string; search?: string; kind?: "product" | "service"; shop?: string };
 export type Plan = { title: string; details: string };
 export type Wish = { tone: string; text: string };
 export type Ideas = { gifts: Gift[]; plan: Plan[]; wishes: Wish[] };
@@ -195,6 +196,11 @@ function wishes(p: PersonInput, bg: boolean): Wish[] {
   return picked.sort((a, b) => a.tone.localeCompare(b.tone, "bg"));
 }
 
+function searchFor(title: string, bg: boolean) {
+  const s = GIFT_SEARCH[title];
+  return s ? { search: bg ? s.bg : s.en, kind: s.kind, ...(s.shop ? { shop: s.shop } : {}) } : {};
+}
+
 /** With a locale, everything is in that one language; without, it follows the text the person was described in. */
 export function builtinIdeas(p: PersonInput, locale?: "en" | "bg"): Ideas {
   const bg = locale ? locale === "bg" : looksBulgarian(p);
@@ -233,7 +239,7 @@ export function builtinIdeas(p: PersonInput, locale?: "en" | "bg"): Ideas {
     return b ? { ...item, title: b[0], [second]: b[1] } : item;
   };
   return {
-    gifts: gifts.map((g) => ({ ...tr(g, "why"), priceRange: bg ? g.priceRange.replace("/month", "/месец") : g.priceRange })),
+    gifts: gifts.map((g) => ({ ...tr(g, "why"), ...searchFor(g.title, bg), priceRange: bg ? g.priceRange.replace("/month", "/месец") : g.priceRange })),
     plan: plans.slice(0, 3).map((x) => tr(x, "details")),
     wishes: wishes(p, bg),
   };

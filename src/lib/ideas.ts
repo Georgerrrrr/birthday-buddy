@@ -13,6 +13,8 @@ const IdeasSchema = z.object({
         title: z.string(),
         why: z.string(),
         priceRange: z.string(),
+        kind: z.enum(["product", "service"]).describe("product: an item a big online shop sells; service: an experience, booking, subscription or made-to-order item"),
+        search: z.string().describe("2-4 word generic product search phrase in the reply language, e.g. 'безжични слушалки'; no brand, no names"),
       }),
     )
     .describe("5 thoughtful gift ideas"),
@@ -24,7 +26,11 @@ const IdeasSchema = z.object({
     .describe("3 birthday wishes in different tones (e.g. heartfelt, funny, short text message)"),
 });
 
-export type Ideas = z.infer<typeof IdeasSchema> & { source: "ai" | "builtin" };
+type AiIdeas = z.infer<typeof IdeasSchema>;
+export type Ideas = Omit<AiIdeas, "gifts"> & {
+  gifts: (Omit<AiIdeas["gifts"][number], "kind" | "search"> & { kind?: "product" | "service"; search?: string; shop?: string })[];
+  source: "ai" | "builtin";
+};
 
 let client: Anthropic | null = null;
 

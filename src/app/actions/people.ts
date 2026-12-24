@@ -92,7 +92,7 @@ export type IdeasWithLinks = Omit<Ideas, "gifts"> & { gifts: (Ideas["gifts"][num
 export type IdeasResult = { ideas?: IdeasWithLinks; error?: string };
 
 export async function withLinks(ideas: Ideas, locale: Locale): Promise<IdeasWithLinks> {
-  return { ...ideas, gifts: await Promise.all(ideas.gifts.map(async (g) => ({ ...g, links: await shopLinks(g.title, locale) }))) };
+  return { ...ideas, gifts: await Promise.all(ideas.gifts.map(async (g) => ({ ...g, links: await shopLinks(g, locale) }))) };
 }
 
 export async function getIdeas(id: number, extra: string): Promise<IdeasResult> {
@@ -211,7 +211,7 @@ export async function giftsFromScreenshots(id: number, budget: string, formData:
   try {
     const locale = await getLocale();
     const gifts = await giftsFromShots(images, person.name, budget.slice(0, 40), locale);
-    return { gifts: await Promise.all(gifts.map(async (g) => ({ ...g, links: await shopLinks(g.title, locale) }))) };
+    return { gifts: await Promise.all(gifts.map(async (g) => ({ ...g, links: await shopLinks(g, locale) }))) };
   } catch (err) {
     console.error("giftsFromScreenshots failed", err);
     return { error: "generic" };

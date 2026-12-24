@@ -179,7 +179,7 @@ export function IdeasHub({ personId, name, initial, show, shots = "off", cards =
                   i === 0 ? (
                     <a key={l.label} href={l.url} target="_blank" rel="sponsored noopener" className="btn-primary min-h-10 px-4 py-2 text-sm">
                       <ExternalLink size={15} aria-hidden />
-                      {`${t.hub.shop} · ${l.label}`}
+                      {`${l.label === "Google" ? t.hub.search : t.hub.shop} · ${l.label}`}
                     </a>
                   ) : (
                     <a key={l.label} href={l.url} target="_blank" rel="sponsored noopener" className="text-sm font-bold text-muted underline-offset-2 hover:underline">
@@ -296,7 +296,7 @@ export function ProfileGifts({ personId, name, demo }: { personId: number; name:
               {g.links[0] && (
                 <a href={g.links[0].url} target="_blank" rel="sponsored noopener" className="btn-primary mt-3 min-h-10 px-4 py-2 text-sm">
                   <ExternalLink size={15} aria-hidden />
-                  {`${t.hub.shop} · ${g.links[0].label}`}
+                  {`${g.links[0].label === "Google" ? t.hub.search : t.hub.shop} · ${g.links[0].label}`}
                 </a>
               )}
             </li>

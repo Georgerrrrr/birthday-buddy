@@ -52,34 +52,35 @@ async function profitshare(name: string, url: string): Promise<string | null> {
   }
 }
 
-// Extra Profitshare shops, turned on by PROFITSHARE_SHOPS="parfium,dreboliiki,decathlon" once their terms
-// are accepted in Profitshare. A gift goes to the one shop that fits it; everything else stays on eMAG.
-const EXTRA_SHOPS: { id: string; label: string; match: RegExp; search: (q: string) => string }[] = [
-  { id: "parfium", label: "parfium.bg", match: /парфюм|аромат|тоалетна вода|козмети|perfume|fragrance|cologne/i, search: (q) => `https://parfium.bg/#8a4c/fullscreen/m=and&q=${q}` },
-  { id: "decathlon", label: "Decathlon", match: /спорт|фитнес|йога|колело|велосипед|планин|къмпинг|бягане|плуване|ски екип|ски очила|sport|fitness|yoga|bike|hiking|camping|running/i, search: (q) => `https://www.decathlon.bg/search/?query=${q}` },
-  { id: "dreboliiki", label: "Дреболийки", match: /чаша|чаши|mug/i, search: (q) => `https://dreboliiki.com/?s=${q}&post_type=product` },
-];
+// Extra Profitshare shops, turned on by PROFITSHARE_SHOPS="parfium,dreboliiki,decathlon".
+const EXTRA_SHOPS: Record<string, { label: string; search: (q: string) => string }> = {
+  parfium: { label: "parfium.bg", search: (q) => `https://parfium.bg/#8a4c/fullscreen/m=and&q=${q}` },
+  decathlon: { label: "Decathlon", search: (q) => `https://www.decathlon.bg/search/?query=${q}` },
+  dreboliiki: { label: "Дреболийки", search: (q) => `https://dreboliiki.com/?s=${q}&post_type=product` },
+};
 
-export async function shopLinks(title: string, locale: Locale): Promise<ShopLink[]> {
-  const q = encodeURIComponent(title);
+export type GiftForLinks = { title: string; search?: string; kind?: "product" | "service"; shop?: string };
+
+const google = (q: string) => ({ label: "Google", url: `https://www.google.com/search?q=${encodeURIComponent(q)}` });
+
+/**
+ * Shop links for one gift. A shop is searched only for a short product phrase and only when the gift is a
+ * product; experiences, bookings and gifts without a phrase get just an honest Google search, because a
+ * shop's search for a whole title often shows unrelated (even adult) items.
+ */
+export async function shopLinks(gift: GiftForLinks, locale: Locale): Promise<ShopLink[]> {
+  const phrase = gift.search?.trim();
+  if (!phrase || gift.kind !== "product") return [google(phrase || gift.title)];
+  const q = encodeURIComponent(phrase);
   if (locale === "bg") {
     const on = (process.env.PROFITSHARE_SHOPS ?? "").split(",").map((x) => x.trim());
-    const shop = EXTRA_SHOPS.find((x) => on.includes(x.id) && x.match.test(title));
-    // The matching shop is searched for the word that matched (e.g. "чаша"), which finds far more
-    // than the whole gift title; eMAG stays as the second, broader choice.
-    const word = shop && title.match(shop.match)?.[0];
-    const shopUrl = shop && word ? await profitshare(`BB ${title}`, shop.search(encodeURIComponent(word))) : null;
+    const extra = gift.shop && on.includes(gift.shop) ? EXTRA_SHOPS[gift.shop] : undefined;
+    const shopUrl = extra ? await profitshare(`BB ${phrase}`, extra.search(q)) : null;
     const emag = `https://www.emag.bg/search/${q}`;
-    const url = (await profitshare(`BB ${title}`, emag)) ?? wrap(process.env.EMAG_LINK_TEMPLATE, emag);
-    if (shop && shopUrl) return [{ label: shop.label, url: shopUrl }, { label: "eMAG", url }];
-    return [
-      { label: "eMAG", url },
-      { label: "Google", url: `https://www.google.com/search?tbm=shop&q=${q}` },
-    ];
+    const url = (await profitshare(`BB ${phrase}`, emag)) ?? wrap(process.env.EMAG_LINK_TEMPLATE, emag);
+    if (extra && shopUrl) return [{ label: extra.label, url: shopUrl }, { label: "eMAG", url }];
+    return [{ label: "eMAG", url }, google(phrase)];
   }
   const tag = process.env.AMAZON_TAG ? `&tag=${encodeURIComponent(process.env.AMAZON_TAG)}` : "";
-  return [
-    { label: "Amazon", url: `https://www.amazon.com/s?k=${q}${tag}` },
-    { label: "Google", url: `https://www.google.com/search?tbm=shop&q=${q}` },
-  ];
+  return [{ label: "Amazon", url: `https://www.amazon.com/s?k=${q}${tag}` }, google(phrase)];
 }
