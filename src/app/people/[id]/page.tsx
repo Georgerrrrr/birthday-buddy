@@ -5,6 +5,7 @@ import { deleteLovedOne, updatePersonBasics, withLinks } from "@/app/actions/peo
 import { Avatar, shortDate } from "@/components/people-ui";
 import { PersonForm } from "@/components/person-form";
 import { cardEnabled } from "@/lib/card";
+import { flowersEnabled } from "@/lib/flowers";
 import { AboutCard, IdeasHub, PersonTabs, PlanCard, PrepChecklist, RemindCard } from "@/components/person-hub";
 import { nextBirthday, parseReminderDays, todayIn } from "@/lib/birthdays";
 import { getLovedOne, requireUser } from "@/lib/dal";
@@ -76,6 +77,12 @@ export default async function PersonPage({ params }: PageProps<"/people/[id]">) 
           </div>
         )}
       </section>
+
+      {flowersEnabled() && (
+        <Link href={`/people/${person.id}/flowers`} className="btn-primary mt-4 w-full">
+          💐 {locale === "bg" ? "Изпрати цветя с картичка" : "Send flowers with a card"}
+        </Link>
+      )}
 
       <div className="mt-4">
         <PersonTabs
