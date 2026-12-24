@@ -42,6 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
     twitter: { card: "summary", title: "Birthday Buddy", description: t.home.lead },
     appleWebApp: { capable: true, title: "Birthday Buddy", statusBarStyle: "default" },
     formatDetection: { telephone: false },
+    other: { profitshareid: "1061c6419dd95ea337ed13b796f92468" },
   };
 }
 
