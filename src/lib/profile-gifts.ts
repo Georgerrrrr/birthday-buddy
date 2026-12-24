@@ -2,7 +2,15 @@ import "server-only";
 import * as z from "zod";
 
 const Schema = z.object({
-  gifts: z.array(z.object({ title: z.string(), why: z.string(), priceRange: z.string() })),
+  gifts: z.array(
+    z.object({
+      title: z.string(),
+      why: z.string(),
+      priceRange: z.string(),
+      kind: z.enum(["product", "service"]).optional(),
+      search: z.string().optional(),
+    }),
+  ),
 });
 
 export type ShotGift = z.infer<typeof Schema>["gifts"][number];
@@ -50,7 +58,7 @@ export async function giftsFromShots(images: ShotImage[], name: string, budget: 
     "You suggest birthday gifts. The user shows screenshots of a loved one's profile, taken by the user. " +
     "Look only at interests, hobbies and tastes that help choose a gift. Never mention or infer health, religion, politics, sexual orientation, " +
     "or anything private, never identify other people in the pictures, and never quote private messages. " +
-    "Give exactly 5 gifts. Each 'why' is one short sentence about the interest, not about the profile. Price ranges are short, like €20-40. " +
+    "Give exactly 5 gifts. For each gift set kind to \"product\" (an item a big online shop sells) or \"service\" (experience, booking, subscription, made-to-order), and search to a 2-4 word generic product phrase in the reply language, without brands or names, like \"безжични слушалки\". Each 'why' is one short sentence about the interest, not about the profile. Price ranges are short, like €20-40. " +
     `Reply in ${locale === "bg" ? "Bulgarian" : "English"}. Prefer things easy to find in a big online shop.`;
   if (!process.env.GEMINI_API_KEY) return viaOpenRouter(images, system, name, budget);
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
@@ -76,8 +84,14 @@ export async function giftsFromShots(images: ShotImage[], name: string, budget: 
               type: "ARRAY",
               items: {
                 type: "OBJECT",
-                properties: { title: { type: "STRING" }, why: { type: "STRING" }, priceRange: { type: "STRING" } },
-                required: ["title", "why", "priceRange"],
+                properties: {
+                  title: { type: "STRING" },
+                  why: { type: "STRING" },
+                  priceRange: { type: "STRING" },
+                  kind: { type: "STRING", enum: ["product", "service"] },
+                  search: { type: "STRING" },
+                },
+                required: ["title", "why", "priceRange", "kind", "search"],
               },
             },
           },
@@ -102,7 +116,7 @@ async function viaOpenRouter(images: ShotImage[], system: string, name: string, 
       model: OR_MODEL,
       max_tokens: 1500,
       messages: [
-        { role: "system", content: `${system} Reply with JSON only: {"gifts":[{"title":"","why":"","priceRange":""}]}.` },
+        { role: "system", content: `${system} Reply with JSON only: {"gifts":[{"title":"","why":"","priceRange":"","kind":"product","search":""}]}.` },
         {
           role: "user",
           content: [
