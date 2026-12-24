@@ -44,8 +44,8 @@ export async function signup(_: FormState, formData: FormData): Promise<FormStat
     .returning({ id: users.id });
 
   await createSession(user.id);
-  await acceptPendingInvite(user.id, inviteDicts[await getLocale()].who);
-  redirect("/dashboard?welcome=1");
+  const tried = await acceptPendingInvite(user.id, inviteDicts[await getLocale()].who);
+  redirect(`/dashboard?welcome=1${tried ? `&added=${encodeURIComponent(tried)}` : ""}`);
 }
 
 export async function login(_: FormState, formData: FormData): Promise<FormState> {

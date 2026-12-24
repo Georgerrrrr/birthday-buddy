@@ -1,3 +1,4 @@
+import { GoalCard, InstallNudge } from "@/components/goal-install";
 import { Cake, ChevronRight, Gift, MessageCircleHeart } from "lucide-react";
 import Link from "next/link";
 import { eq } from "drizzle-orm";
@@ -49,7 +50,9 @@ export default async function Home({ searchParams }: PageProps<"/dashboard">) {
           </Link>
         </>
       )}
-      <h1 className="text-3xl font-extrabold tracking-tight">{t.ui.greeting(hourIn(user.timezone))}</h1>
+      {first && <InstallNudge name={(newcomer ?? first).name} />}
+      {first && <GoalCard count={people.length} />}
+      <h1 className="mt-5 text-3xl font-extrabold tracking-tight">{t.ui.greeting(hourIn(user.timezone))}</h1>
       <p className="mt-1 text-muted">{t.ui.monthCount(inMonth)}</p>
 
       {!first ? (

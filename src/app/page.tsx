@@ -4,11 +4,16 @@ import { redirect } from "next/navigation";
 import { Avatar } from "@/components/people-ui";
 import { InstallButton } from "@/components/pwa";
 import { getCurrentUser } from "@/lib/dal";
+import { TryOut } from "@/components/try-out";
+import { growthDicts } from "@/lib/i18n/growth";
 import { getDict } from "@/lib/i18n/server";
 
 export default async function Landing() {
   if (await getCurrentUser()) redirect("/dashboard");
-  const { t } = await getDict();
+  const { t, locale } = await getDict();
+  const g = growthDicts[locale];
+  // The screenshot gifts are promoted only once the Gemini key is on the paid plan (Google's terms for EU users).
+  const shots = process.env.GEMINI_PAID === "1" && Boolean(process.env.GEMINI_API_KEY);
   const u = t.ui;
   const icons = [UserPlus, BellRing, Gift];
   const whyIcons = [BellRing, ClipboardList, Heart];
@@ -44,6 +49,10 @@ export default async function Landing() {
             <InstallButton label={u.getApp} className="btn-ghost h-[54px] px-6 text-base" />
           </div>
           <p className="mt-4 text-sm text-muted">{u.landingNote}</p>
+          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-sm font-bold">
+            <a href="#try" className="text-accent underline-offset-4 hover:underline">{g.tryPill} →</a>
+            <Link href="/card/new" className="text-accent underline-offset-4 hover:underline">🎂 {g.landingCard}</Link>
+          </div>
         </div>
 
         <div aria-hidden className="mx-auto w-full max-w-sm">
@@ -81,6 +90,8 @@ export default async function Landing() {
           </ul>
         </div>
       </section>
+
+      <TryOut shots={shots} />
 
       <section id="how" className="scroll-mt-24 pb-16">
         <h2 className="text-2xl font-extrabold">{u.howItWorks}</h2>

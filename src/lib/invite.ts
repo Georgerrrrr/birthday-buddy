@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db } from "@/db";
 import { lovedOnes, users, type User } from "@/db/schema";
+import { readTry, TRY_COOKIE } from "@/lib/try";
 
 export const INVITE_COOKIE = "bb_invite";
 
@@ -82,8 +83,23 @@ export async function connectFriends(user: User, inviter: User, rowId?: number, 
 }
 
 /** Called right after a new account is created: finishes an invite the person started on /join. */
-export async function acceptPendingInvite(userId: number, friendLabel: string) {
+export async function acceptPendingInvite(userId: number, friendLabel: string): Promise<string | undefined> {
   const jar = await cookies();
+  // The person tried the site before signing up: that first birthday is added to the new account.
+  const tried = readTry(jar.get(TRY_COOKIE)?.value);
+  if (tried) {
+    jar.delete(TRY_COOKIE);
+    try {
+      await db.insert(lovedOnes).values({ userId, name: tried.n, relationship: "", birthMonth: tried.m, birthDay: tried.d, birthYear: tried.y });
+    } catch (e) {
+      console.error("[try]", e);
+    }
+  }
+  await acceptInviteCookie(userId, friendLabel, jar);
+  return tried?.n;
+}
+
+async function acceptInviteCookie(userId: number, friendLabel: string, jar: Awaited<ReturnType<typeof cookies>>) {
   const raw = jar.get(INVITE_COOKIE)?.value;
   if (!raw) return;
   jar.delete(INVITE_COOKIE);

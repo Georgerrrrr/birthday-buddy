@@ -1,10 +1,12 @@
 "use client";
 
 import { Check, Copy, ExternalLink, RefreshCw, Send } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { getIdeas, giftsFromScreenshots, type ShotsResult, setPersonRemindDays, updatePersonAbout, type IdeasWithLinks } from "@/app/actions/people";
-import { useT } from "@/lib/i18n/client";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { growthDicts } from "@/lib/i18n/growth";
 
 const h2 = "text-xl font-extrabold";
 
@@ -127,6 +129,7 @@ function ShareRow({ text }: { text: string }) {
 /** Gifts, ideas for the day and wishes, all visible straight away. */
 export function IdeasHub({ personId, name, initial, show, shots = "off" }: { personId: number; name: string; initial: IdeasWithLinks; show: "gifts" | "wishes"; shots?: "off" | "demo" | "paid" }) {
   const t = useT();
+  const locale = useLocale();
   const [ideas, setIdeas] = useState(initial);
   const [extra, setExtra] = useState("");
   const [pending, start] = useTransition();
@@ -151,6 +154,9 @@ export function IdeasHub({ personId, name, initial, show, shots = "off" }: { per
         <button type="button" className="btn-ghost mt-4 w-full" onClick={more} disabled={pending}>
           {pending ? t.ideas.thinking : t.hub.moreWishes}
         </button>
+        <Link href={`/card/new?to=${encodeURIComponent(name.trim().split(" ")[0])}`} className="btn-primary mt-3 w-full">
+          🎂 {growthDicts[locale].landingCard}
+        </Link>
       </section>
     );
 

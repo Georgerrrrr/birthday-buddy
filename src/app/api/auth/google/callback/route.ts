@@ -64,8 +64,8 @@ export async function GET(req: NextRequest) {
       isNew = true;
     }
     await createSession(user.id);
-    if (isNew) await acceptPendingInvite(user.id, inviteDicts[await getLocale()].who);
-    return NextResponse.redirect(new URL(isNew ? "/dashboard?welcome=1" : "/dashboard", base));
+    const tried = isNew ? await acceptPendingInvite(user.id, inviteDicts[await getLocale()].who) : undefined;
+    return NextResponse.redirect(new URL(isNew ? `/dashboard?welcome=1${tried ? `&added=${encodeURIComponent(tried)}` : ""}` : "/dashboard", base));
   } catch (err) {
     console.error("[google sign-in]", err);
     return fail();
