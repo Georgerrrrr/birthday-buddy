@@ -1,7 +1,13 @@
 import type { Locale } from "@/lib/i18n/dict";
 
-/** Ordering flowers is a draft: off until a florist agrees and the owner says so (FLOWERS_ENABLED=1). */
-export const flowersEnabled = () => process.env.FLOWERS_ENABLED === "1";
+/**
+ * Ordering flowers is a draft: off unless FLOWERS_ENABLED is "1" (everyone) or lists emails (comma separated).
+ * Test mode only: the order goes nowhere and nothing typed is stored.
+ */
+export const flowersEnabled = (email: string) => {
+  const v = (process.env.FLOWERS_ENABLED ?? "").toLowerCase().split(",").map((e) => e.trim()).filter(Boolean);
+  return v.includes("1") || v.includes("*") || v.includes(email.toLowerCase());
+};
 
 const bg = {
   title: (n: string) => `Цветя за ${n}`,
@@ -11,13 +17,17 @@ const bg = {
   s3: "3. Адрес и час",
   bouquets: [
     ["Нежен", "Малък букет в пастелни цветове"],
-    ["Любим", "Среден букет, най-често избираният"],
-    ["Специален", "Голям букет за голям повод"],
+    ["Любим", "Среден букет"],
+    ["Празник", "Голям букет за голям повод"],
   ] as [string, string][],
   cardPh: "Напиши няколко топли думи…",
   cardFrom: "От кого да е картичката?",
   street: "Адрес (улица, номер, вход, етаж)",
   city: "Град",
+  cities: ["Варна", "София"],
+  examplePrice: "примерна цена",
+  deliverOn: (d: string) => `Рожденият ден е ${d}. Може да избереш друг ден.`,
+  wishPick: "Или избери готово пожелание:",
   phone: "Телефон на получателя, за куриера",
   date: "Ден",
   hour: "Час на доставка",
@@ -37,13 +47,17 @@ const en: typeof bg = {
   s3: "3. Address and hour",
   bouquets: [
     ["Gentle", "A small bouquet in soft colours"],
-    ["Favourite", "A medium bouquet, the most chosen"],
-    ["Special", "A large bouquet for a big day"],
+    ["Favourite", "A medium bouquet"],
+    ["Festive", "A large bouquet for a big day"],
   ],
   cardPh: "Write a few warm words…",
   cardFrom: "Who is the card from?",
   street: "Address (street, number, entrance, floor)",
   city: "City",
+  cities: ["Varna", "Sofia"],
+  examplePrice: "example price",
+  deliverOn: (d: string) => `The birthday is ${d}. You can pick another day.`,
+  wishPick: "Or tap a ready wish:",
   phone: "Recipient's phone, for the courier",
   date: "Day",
   hour: "Delivery hour",

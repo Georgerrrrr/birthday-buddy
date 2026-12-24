@@ -78,7 +78,7 @@ export default async function PersonPage({ params }: PageProps<"/people/[id]">) 
         )}
       </section>
 
-      {flowersEnabled() && (
+      {flowersEnabled(user.email) && (
         <Link href={`/people/${person.id}/flowers`} className="btn-primary mt-4 w-full">
           💐 {locale === "bg" ? "Изпрати цветя с картичка" : "Send flowers with a card"}
         </Link>
