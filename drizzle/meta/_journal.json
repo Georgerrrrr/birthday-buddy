@@ -64,6 +64,13 @@
       "when": 1798014589984,
       "tag": "0008_reminder_acks",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798152631099,
+      "tag": "0009_friends_chat_game",
+      "breakpoints": true
     }
   ]
 }

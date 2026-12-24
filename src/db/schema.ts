@@ -129,3 +129,37 @@ export const passkeys = sqliteTable("passkeys", {
     .notNull()
     .default(sql`(unixepoch())`),
 });
+
+// Friends: "blocked" hides the pair from each other (no chat, no game). The friend list itself comes from linked loved_ones rows.
+export const friendBlocks = sqliteTable(
+  "friend_blocks",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    blockedId: integer("blocked_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
+  },
+  (t) => [uniqueIndex("friend_block_once").on(t.userId, t.blockedId)],
+);
+
+export const friendMessages = sqliteTable("friend_messages", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  fromId: integer("from_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  toId: integer("to_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
+  readAt: integer("read_at", { mode: "timestamp" }),
+});
+
+// One tic-tac-toe game for two friends. board = 9 chars of "x", "o" or "-"; the first player (aId) is x.
+export const friendGames = sqliteTable("friend_games", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  aId: integer("a_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  bId: integer("b_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  board: text("board").notNull().default("---------"),
+  turnId: integer("turn_id").notNull(),
+  status: text("status", { enum: ["playing", "won", "draw"] }).notNull().default("playing"),
+  winnerId: integer("winner_id"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
+});
