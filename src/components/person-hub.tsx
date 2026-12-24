@@ -2,7 +2,7 @@
 
 import { Check, Copy, ExternalLink, RefreshCw, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { getIdeas, giftsFromScreenshots, type ShotsResult, setPersonRemindDays, updatePersonAbout, type IdeasWithLinks } from "@/app/actions/people";
 import { useT } from "@/lib/i18n/client";
 
@@ -156,7 +156,8 @@ export function IdeasHub({ personId, name, initial, show, shots = "off" }: { per
 
   return (
     <>
-      <section id="gifts" className="card scroll-mt-24">
+      {shots !== "off" && <ProfileGifts personId={personId} name={name} demo={shots === "demo"} />}
+      <section id="gifts" className="card scroll-mt-24 mt-4">
         <h2 className={h2}>{t.hub.gifts}</h2>
         <p className="mt-1 text-sm text-muted">{t.hub.giftsLead(name)}</p>
         <ul className={`mt-4 space-y-3 ${pending ? "opacity-50" : ""}`}>
@@ -194,7 +195,6 @@ export function IdeasHub({ personId, name, initial, show, shots = "off" }: { per
         </div>
       </section>
 
-      {shots !== "off" && <ProfileGifts personId={personId} name={name} demo={shots === "demo"} />}
     </>
   );
 }
@@ -218,6 +218,8 @@ export function ProfileGifts({ personId, name, demo }: { personId: number; name:
   const [files, setFiles] = useState<File[]>([]);
   const [res, setRes] = useState<ShotsResult | null>(null);
   const [pending, start] = useTransition();
+  const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
   const go = () =>
     start(async () => {
       try {
@@ -233,7 +235,7 @@ export function ProfileGifts({ personId, name, demo }: { personId: number; name:
     });
   const err = res?.error === "badFiles" ? t.hub.shotsBad : res?.error === "noKey" ? t.hub.shotsNoKey : res?.error === "limit" ? t.hub.shotsLimit : res?.error === "busy" ? t.hub.shotsBusy : res?.error ? t.hub.shotsFail : null;
   return (
-    <section id="shots" className="card scroll-mt-24 mt-4" data-testid="profile-gifts">
+    <section id="shots" className="card scroll-mt-24" data-testid="profile-gifts">
       <h2 className={h2}>{t.hub.shotsTitle}</h2>
       <p className="mt-1 text-sm text-muted">{t.hub.shotsLead(name)}</p>
       <p className="mt-2 rounded-2xl bg-soft/50 p-3 text-xs text-muted">{demo ? t.hub.shotsDemo : t.hub.shotsPrivacy}</p>
@@ -246,12 +248,32 @@ export function ProfileGifts({ personId, name, demo }: { personId: number; name:
           className="sr-only"
           data-testid="shots-input"
           onChange={(e) => {
-            setFiles(Array.from(e.target.files ?? []).slice(0, 5));
+            const added = Array.from(e.target.files ?? []);
+            setFiles((f) => [...f, ...added].slice(0, 5));
+            e.target.value = "";
             setRes(null);
           }}
         />
       </label>
       <p className="mt-1 text-xs text-muted">{files.length ? `${files.length} / 5` : t.hub.shotsMax}</p>
+      {files.length > 0 && (
+        <ul className="mt-3 grid grid-cols-5 gap-2" data-testid="shots-previews">
+          {previews.map((src, i) => (
+            <li key={src} className="relative">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt="" className="aspect-[3/4] w-full rounded-xl border border-soft object-cover" />
+              <button
+                type="button"
+                aria-label={t.hub.shotsRemove}
+                className="absolute -top-2 -right-2 grid size-7 place-items-center rounded-full bg-ink text-sm font-bold text-white"
+                onClick={() => setFiles((f) => f.filter((_, j) => j !== i))}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <button type="button" className="btn-primary mt-3 w-full" onClick={go} disabled={pending || files.length === 0}>
         {pending ? t.hub.shotsWait : t.hub.shotsGo}
       </button>
