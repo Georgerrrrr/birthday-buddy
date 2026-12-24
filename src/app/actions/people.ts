@@ -199,7 +199,7 @@ export async function giftsFromScreenshots(id: number, budget: string, formData:
   if (!person) return { error: "notFound" };
   if (shotsMode(user.email) === "off") return { error: "noKey" };
   const files = formData.getAll("shots").filter((f): f is File => f instanceof File);
-  if (files.length < 1 || files.length > 5) return { error: "badFiles" };
+  if (files.length < 1 || files.length > 10) return { error: "badFiles" };
   const images: ShotImage[] = [];
   for (const f of files) {
     const mediaType = SHOT_TYPES.find((t) => t === f.type);

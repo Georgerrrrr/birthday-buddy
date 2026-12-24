@@ -249,13 +249,13 @@ export function ProfileGifts({ personId, name, demo }: { personId: number; name:
           data-testid="shots-input"
           onChange={(e) => {
             const added = Array.from(e.target.files ?? []);
-            setFiles((f) => [...f, ...added].slice(0, 5));
+            setFiles((f) => [...f, ...added].slice(0, 10));
             e.target.value = "";
             setRes(null);
           }}
         />
       </label>
-      <p className="mt-1 text-xs text-muted">{files.length ? `${files.length} / 5` : t.hub.shotsMax}</p>
+      <p className="mt-1 text-xs text-muted">{files.length ? `${files.length} / 10` : t.hub.shotsMax}</p>
       {files.length > 0 && (
         <ul className="mt-3 grid grid-cols-5 gap-2" data-testid="shots-previews">
           {previews.map((src, i) => (
