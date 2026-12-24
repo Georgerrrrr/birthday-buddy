@@ -85,6 +85,13 @@ test.describe("signed in", () => {
     await expect(page).toHaveURL(/\/people\/new\?mode=manual$/);
   });
 
+  test("gifts from screenshots stay hidden unless switched on for this person", async ({ page }) => {
+    await page.goto("/dashboard");
+    await page.getByRole("link", { name: "Gift", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Gifts" }).first()).toBeVisible();
+    await expect(page.getByTestId("profile-gifts")).toHaveCount(0);
+  });
+
   test("person hub: countdown, prep, gifts with shops, wishes to share", async ({ page }) => {
     await page.goto("/dashboard");
     // Home "Gift" button goes straight to the gifts.

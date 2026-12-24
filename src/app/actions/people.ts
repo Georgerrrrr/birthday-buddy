@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { lovedOnes, users } from "@/db/schema";
 import { requireUser, getLovedOne } from "@/lib/dal";
 import { generateIdeas, type Ideas } from "@/lib/ideas";
+import { giftsFromShots, shotsMode, takeShotQuota, type ShotImage } from "@/lib/profile-gifts";
 import { getLocale, LOCALE_COOKIE } from "@/lib/i18n/server";
 import { isLocale, type Locale } from "@/lib/i18n/dict";
 import { shopLinks, type ShopLink } from "@/lib/shops";
@@ -185,4 +186,34 @@ export async function importLovedOnes(
   if (rows.length) await db.insert(lovedOnes).values(rows);
   revalidatePath("/dashboard");
   return { added: rows.length };
+}
+
+export type ShotsResult = { gifts?: (Ideas["gifts"][number] & { links: ShopLink[] })[]; error?: "notFound" | "noKey" | "badFiles" | "limit" | "busy" | "generic" };
+
+const SHOT_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+/** Gift ideas from screenshots the customer uploads. Nothing is saved: not the images, not what they show. */
+export async function giftsFromScreenshots(id: number, budget: string, formData: FormData): Promise<ShotsResult> {
+  const user = await requireUser();
+  const person = await getLovedOne(user.id, id);
+  if (!person) return { error: "notFound" };
+  if (shotsMode(user.email) === "off") return { error: "noKey" };
+  const files = formData.getAll("shots").filter((f): f is File => f instanceof File);
+  if (files.length < 1 || files.length > 5) return { error: "badFiles" };
+  const images: ShotImage[] = [];
+  for (const f of files) {
+    const mediaType = SHOT_TYPES.find((t) => t === f.type);
+    if (!mediaType || f.size > 2_000_000) return { error: "badFiles" };
+    images.push({ mediaType, data: Buffer.from(await f.arrayBuffer()).toString("base64") });
+  }
+  const quota = takeShotQuota(user.id);
+  if (quota !== "ok") return { error: quota === "site" ? "busy" : "limit" };
+  try {
+    const locale = await getLocale();
+    const gifts = await giftsFromShots(images, person.name, budget.slice(0, 40), locale);
+    return { gifts: await Promise.all(gifts.map(async (g) => ({ ...g, links: await shopLinks(g.title, locale) }))) };
+  } catch (err) {
+    console.error("giftsFromScreenshots failed", err);
+    return { error: "generic" };
+  }
 }
