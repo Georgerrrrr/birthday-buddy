@@ -3,7 +3,7 @@
 import { Check, Copy, ExternalLink, RefreshCw, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, useTransition } from "react";
-import { getIdeas, setPersonRemindDays, updatePersonAbout, type IdeasWithLinks } from "@/app/actions/people";
+import { getIdeas, giftsFromScreenshots, type ShotsResult, setPersonRemindDays, updatePersonAbout, type IdeasWithLinks } from "@/app/actions/people";
 import { useT } from "@/lib/i18n/client";
 
 const h2 = "text-xl font-extrabold";
@@ -194,8 +194,88 @@ export function IdeasHub({ personId, name, initial, show }: { personId: number; 
         </div>
       </section>
 
-
+      <ProfileGifts personId={personId} name={name} />
     </>
+  );
+}
+
+/** Downscale a picture in the browser: cheaper to send and to analyse, and drops hidden camera data. */
+async function shrink(file: File): Promise<File> {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k);
+  c.height = Math.round(bmp.height * k);
+  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.8));
+  if (!blob) throw new Error("resize failed");
+  return new File([blob], "shot.jpg", { type: "image/jpeg" });
+}
+
+/** The customer adds screenshots of a loved one's profile; we suggest gifts and keep nothing. */
+export function ProfileGifts({ personId, name }: { personId: number; name: string }) {
+  const t = useT();
+  const [files, setFiles] = useState<File[]>([]);
+  const [res, setRes] = useState<ShotsResult | null>(null);
+  const [pending, start] = useTransition();
+  const go = () =>
+    start(async () => {
+      try {
+        const fd = new FormData();
+        for (const f of await Promise.all(files.map(shrink))) fd.append("shots", f);
+        const r = await giftsFromScreenshots(personId, "", fd);
+        setRes(r);
+        if (r.gifts) setFiles([]);
+      } catch (e) {
+        console.error("shots failed", e);
+        setRes({ error: "generic" });
+      }
+    });
+  const err = res?.error === "badFiles" ? t.hub.shotsBad : res?.error === "noKey" ? t.hub.shotsNoKey : res?.error ? t.hub.shotsFail : null;
+  return (
+    <section id="shots" className="card scroll-mt-24 mt-4" data-testid="profile-gifts">
+      <h2 className={h2}>{t.hub.shotsTitle}</h2>
+      <p className="mt-1 text-sm text-muted">{t.hub.shotsLead(name)}</p>
+      <p className="mt-2 rounded-2xl bg-soft/50 p-3 text-xs text-muted">{t.hub.shotsPrivacy}</p>
+      <label className="btn-ghost mt-3 w-full cursor-pointer">
+        {t.hub.shotsAdd}
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          className="sr-only"
+          data-testid="shots-input"
+          onChange={(e) => {
+            setFiles(Array.from(e.target.files ?? []).slice(0, 5));
+            setRes(null);
+          }}
+        />
+      </label>
+      <p className="mt-1 text-xs text-muted">{files.length ? `${files.length} / 5` : t.hub.shotsMax}</p>
+      <button type="button" className="btn-primary mt-3 w-full" onClick={go} disabled={pending || files.length === 0}>
+        {pending ? t.hub.shotsWait : t.hub.shotsGo}
+      </button>
+      {err && <p className="mt-2 text-sm font-semibold text-red-700" role="alert">{err}</p>}
+      {res?.gifts && (
+        <ul className="mt-4 space-y-3">
+          {res.gifts.map((g) => (
+            <li key={g.title} className="rounded-2xl bg-soft/50 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-extrabold">{g.title}</p>
+                <span className="pill shrink-0">{g.priceRange}</span>
+              </div>
+              <p className="mt-1 text-sm text-muted">{g.why}</p>
+              {g.links[0] && (
+                <a href={g.links[0].url} target="_blank" rel="sponsored noopener" className="btn-primary mt-3 min-h-10 px-4 py-2 text-sm">
+                  <ExternalLink size={15} aria-hidden />
+                  {`${t.hub.shop} · ${g.links[0].label}`}
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

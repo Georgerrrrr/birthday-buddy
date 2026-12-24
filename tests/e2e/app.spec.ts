@@ -85,6 +85,18 @@ test.describe("signed in", () => {
     await expect(page).toHaveURL(/\/people\/new\?mode=manual$/);
   });
 
+  test("gifts from screenshots: pick pictures, get a clear message when AI is off", async ({ page }) => {
+    await page.goto("/dashboard");
+    await page.getByRole("link", { name: "Gift", exact: true }).click();
+    const box = page.getByTestId("profile-gifts");
+    await expect(box.getByRole("heading", { name: "Gifts from their profile" })).toBeVisible();
+    await expect(box.getByRole("button", { name: "Find gifts" })).toBeDisabled();
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+    await page.getByTestId("shots-input").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: png }]);
+    await box.getByRole("button", { name: "Find gifts" }).click();
+    await expect(box.getByRole("alert")).toHaveText("This feature is not switched on yet.");
+  });
+
   test("person hub: countdown, prep, gifts with shops, wishes to share", async ({ page }) => {
     await page.goto("/dashboard");
     // Home "Gift" button goes straight to the gifts.
