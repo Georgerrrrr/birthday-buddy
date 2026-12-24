@@ -36,7 +36,7 @@ test("whole site in Bulgarian: switch, sign up, add, ideas", async ({ page }) =>
   await page.getByText("Повече за човека").click();
   await page.getByLabel(/Интереси/).fill("градина, готвене");
   await page.getByRole("button", { name: "Запази" }).click();
-  await expect(page.getByText("Мама е добавен! Остават 3 дни до рождения ден.")).toBeVisible();
+  await expect(page.getByText("Мама е в списъка. Остават 3 дни до рождения ден.")).toBeVisible();
   // First person: we offer a sample reminder about them, once.
   const first = page.getByRole("dialog", { name: "Да ти покажем ли как ще ти напомним за Мама?" });
   await expect(first).toBeVisible();
