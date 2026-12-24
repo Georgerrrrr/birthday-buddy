@@ -101,6 +101,7 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { name: "Gift ideas" })).toBeVisible();
     await page.getByRole("tab", { name: "Wishes" }).click();
     await expect(page.getByText(/Happy birthday, Mom!/).first()).toBeVisible();
+    await page.locator("#wishes").getByRole("button", { name: "Send" }).first().click();
     await expect(page.locator("#wishes a[href^='https://wa.me/']").first()).toBeVisible();
 
     // Prep ticks stay after reload.
@@ -117,6 +118,7 @@ test.describe("signed in", () => {
     await page.getByRole("link", { name: "Wish", exact: true }).click();
     await expect(page).toHaveURL(/#wishes$/);
     await expect(page.getByRole("tab", { name: "Wishes" })).toHaveAttribute("aria-selected", "true");
+    await page.locator("#wishes").getByRole("button", { name: "Send" }).first().click();
     await expect(page.locator("#wishes a[href^='https://wa.me/']").first()).toBeVisible();
     // The whole "next birthday" card opens the person.
     await page.goto("/dashboard");
